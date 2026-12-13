@@ -1,0 +1,31 @@
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.venv/
+/mesh_tasks/cache/
+/mesh_tasks/results/*
+!/mesh_tasks/results/baseline/
+
+# Local exports and presentation materials
+/*.zip
+/*.mp4
+/MuJoCo-4-*.html
+/MuJoCo_4_Industrial_Feedback_EN.docx
+/mujoco_ego2sim_report.md
+
+# Earlier standalone benchmarks and the unused G1 hand model
+/mjwarp_tasks/checks.py
+/mjwarp_tasks/g1.py
+/mjwarp_tasks/manipulation.py
+/mjwarp_tasks/replay.py
+/mjwarp_tasks/run.py
+/mjwarp_tasks/README.md
+/mjwarp_tasks/requirements.txt
+/mjwarp_tasks/results/
+/mjwarp_tasks/unitree_g1/rl_policies/
+/mjwarp_tasks/unitree_g1/mjcf/g1_29dof_with_hand.xml
+/mjwarp_tasks/unitree_g1/meshes/*_hand_*_link.STL
+/mesh_tasks/README.md
+/mesh_tasks/replay.py
+/mesh_tasks/sections.py

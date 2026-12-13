@@ -1,0 +1,12 @@
+{
+  "mode": "convex",
+  "cycles": 14,
+  "device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+  "dt": 0.0005,
+  "open_hand": false,
+  "wall_s": 118.76046680700529,
+  "gpu_rtf": 0.20106224133754028,
+  "rtf": 0.18861495413622523,
+  "turns": 0.7953622937202454,
+  "feed_mm": 1.4865062236785889
+}

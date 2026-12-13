@@ -1,0 +1,11 @@
+{
+  "mode": "sdf",
+  "cycles": 14,
+  "open_hand": false,
+  "dt": 0.0005,
+  "device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+  "wall_s": 38.532085653998365,
+  "gpu_rtf": 0.737799740552138,
+  "rtf": 0.6436194558138738,
+  "kh": null
+}

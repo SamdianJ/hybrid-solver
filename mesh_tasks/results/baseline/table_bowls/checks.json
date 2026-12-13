@@ -1,0 +1,397 @@
+{
+  "convex": {
+    "seed": 3,
+    "passed": true,
+    "transfers": 4,
+    "max_offset_mm": 2.5493798496650446,
+    "spacing_mm": [
+      16.034,
+      16.075,
+      16.446,
+      16.023
+    ],
+    "waiting_drift_mm": 0.0685423141713897,
+    "drift_mm": 0.028432663530111313,
+    "fk_max_mm": 0.0005056155965021958,
+    "joint_margin_rad": 0.056234080791473406,
+    "peak_mjw_contacts": 130,
+    "peak_hydro": 0,
+    "hand_table_peak": 0,
+    "details": [
+      {
+        "bowl": 1,
+        "min_height_mm": 220.6409912109375,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 2,
+        "min_height_mm": 220.2852020263672,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 3,
+        "min_height_mm": 219.96385192871094,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 4,
+        "min_height_mm": 220.3509063720703,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      }
+    ]
+  },
+  "hydro": {
+    "seed": 3,
+    "passed": true,
+    "transfers": 4,
+    "max_offset_mm": 2.53522550324664,
+    "spacing_mm": [
+      11.66,
+      12.239,
+      11.893,
+      11.78
+    ],
+    "waiting_drift_mm": 0.029057517421457894,
+    "drift_mm": 0.005011435132473707,
+    "fk_max_mm": 0.0006242773240572319,
+    "joint_margin_rad": 0.056232948303222674,
+    "peak_mjw_contacts": 249,
+    "peak_hydro": 238,
+    "hand_table_peak": 0,
+    "details": [
+      {
+        "bowl": 1,
+        "min_height_mm": 220.09298706054688,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 2,
+        "min_height_mm": 219.68673706054688,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 3,
+        "min_height_mm": 219.70314025878906,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 4,
+        "min_height_mm": 219.753662109375,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      }
+    ]
+  },
+  "sdf": {
+    "seed": 3,
+    "passed": true,
+    "transfers": 4,
+    "max_offset_mm": 4.111126190984024,
+    "spacing_mm": [
+      12.384,
+      12.14,
+      13.466,
+      12.21
+    ],
+    "waiting_drift_mm": 0.02933318883293675,
+    "drift_mm": 0.005206996109336615,
+    "fk_max_mm": 0.000523057568035945,
+    "joint_margin_rad": 0.05621596097946169,
+    "peak_mjw_contacts": 65,
+    "peak_hydro": 0,
+    "hand_table_peak": 0,
+    "details": [
+      {
+        "bowl": 1,
+        "min_height_mm": 220.47731018066406,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 2,
+        "min_height_mm": 220.13230895996094,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 3,
+        "min_height_mm": 220.0753173828125,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 4,
+        "min_height_mm": 220.1596221923828,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      }
+    ]
+  },
+  "sdf_101": {
+    "seed": 101,
+    "passed": true,
+    "transfers": 4,
+    "max_offset_mm": 3.212868516798084,
+    "spacing_mm": [
+      12.222,
+      13.642,
+      12.136,
+      12.485
+    ],
+    "waiting_drift_mm": 0.060041856178319905,
+    "drift_mm": 0.011564693413674831,
+    "fk_max_mm": 0.0004982574048351118,
+    "joint_margin_rad": 0.05687825798988344,
+    "peak_mjw_contacts": 63,
+    "peak_hydro": 0,
+    "hand_table_peak": 0,
+    "details": [
+      {
+        "bowl": 1,
+        "min_height_mm": 220.1822052001953,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 2,
+        "min_height_mm": 220.61570739746094,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 3,
+        "min_height_mm": 220.19857788085938,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 4,
+        "min_height_mm": 220.18026733398438,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      }
+    ]
+  },
+  "sdf_102": {
+    "seed": 102,
+    "passed": true,
+    "transfers": 4,
+    "max_offset_mm": 3.0331848729200157,
+    "spacing_mm": [
+      12.05,
+      13.703,
+      12.162,
+      12.139
+    ],
+    "waiting_drift_mm": 0.03888827091733051,
+    "drift_mm": 0.009579221718013287,
+    "fk_max_mm": 0.0004804818813930467,
+    "joint_margin_rad": 0.051644701957702654,
+    "peak_mjw_contacts": 69,
+    "peak_hydro": 0,
+    "hand_table_peak": 0,
+    "details": [
+      {
+        "bowl": 1,
+        "min_height_mm": 220.65512084960938,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 2,
+        "min_height_mm": 220.69581604003906,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 3,
+        "min_height_mm": 220.1666259765625,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 4,
+        "min_height_mm": 220.2274169921875,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      }
+    ]
+  },
+  "sdf_103": {
+    "seed": 103,
+    "passed": true,
+    "transfers": 4,
+    "max_offset_mm": 3.2650706245125316,
+    "spacing_mm": [
+      12.979,
+      12.391,
+      12.393,
+      12.271
+    ],
+    "waiting_drift_mm": 0.02636985710720143,
+    "drift_mm": 0.014153197407722473,
+    "fk_max_mm": 0.00044717948932682106,
+    "joint_margin_rad": 0.05878614306449892,
+    "peak_mjw_contacts": 77,
+    "peak_hydro": 0,
+    "hand_table_peak": 0,
+    "details": [
+      {
+        "bowl": 1,
+        "min_height_mm": 220.1188507080078,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 2,
+        "min_height_mm": 220.12896728515625,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 3,
+        "min_height_mm": 220.26844787597656,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 4,
+        "min_height_mm": 220.1267852783203,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      }
+    ]
+  },
+  "sdf_499": {
+    "seed": 499,
+    "passed": true,
+    "transfers": 4,
+    "max_offset_mm": 2.630054747557,
+    "spacing_mm": [
+      12.123,
+      12.886,
+      12.475,
+      12.186
+    ],
+    "waiting_drift_mm": 0.01620466449997086,
+    "drift_mm": 0.011010962538421154,
+    "fk_max_mm": 0.00044808278321095685,
+    "joint_margin_rad": 0.059963304996490496,
+    "peak_mjw_contacts": 87,
+    "peak_hydro": 0,
+    "hand_table_peak": 0,
+    "details": [
+      {
+        "bowl": 1,
+        "min_height_mm": 220.2141571044922,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 2,
+        "min_height_mm": 220.15646362304688,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 3,
+        "min_height_mm": 220.20742797851562,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      },
+      {
+        "bowl": 4,
+        "min_height_mm": 220.6595001220703,
+        "bilateral_fraction": 1.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": true
+      }
+    ]
+  },
+  "sdf_open": {
+    "seed": 3,
+    "passed": true,
+    "transfers": 0,
+    "max_offset_mm": null,
+    "spacing_mm": null,
+    "waiting_drift_mm": 0.0016595105140518461,
+    "drift_mm": 0.0002107671753037721,
+    "fk_max_mm": 0.00047916176948437084,
+    "joint_margin_rad": 0.1435459644675255,
+    "peak_mjw_contacts": 46,
+    "peak_hydro": 0,
+    "hand_table_peak": 4,
+    "details": [
+      {
+        "bowl": 1,
+        "min_height_mm": 37.70049285888672,
+        "bilateral_fraction": 0.0,
+        "released": true,
+        "waiting_bowl_contacts": 0,
+        "stacked": false
+      }
+    ]
+  }
+}

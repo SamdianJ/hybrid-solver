@@ -1,0 +1,11 @@
+{
+  "mode": "hydro",
+  "cycles": 14,
+  "open_hand": false,
+  "dt": 0.0005,
+  "device": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+  "wall_s": 49.30173650499637,
+  "gpu_rtf": 0.575552541170362,
+  "rtf": 0.5030248781903798,
+  "kh": 20000000000000.0
+}

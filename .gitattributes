@@ -1,0 +1,4 @@
+*.STL binary
+*.npz binary
+mesh_tasks/assets/*.obj binary
+mesh_tasks/assets/wuji/urdf/*.urdf -text whitespace=cr-at-eol
