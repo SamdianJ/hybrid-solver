@@ -64,6 +64,7 @@ footer{border-top:1px solid var(--line);margin-top:4em;padding-top:2em;padding-b
   <p>两侧按独立运行的实测轨迹回放。<a href="https://samdianj.github.io/hybrid-solver/#compare">在线切换场景与接触模型 ↗</a></p>
   <a href="../replays/bowls-hydro-wall.mp4">双手叠碗</a> · <a href="../replays/l1-hydro-wall.mp4">原位旋拧</a> · <a href="../replays/l2-hydro-wall.mp4">取料装配</a>
 </section>
+<p>以水弹性叠碗为例，实测耗时达到 <a href="index.html?task=bowls&amp;contact=hydro&amp;view=wall&amp;t=22.64#compare">22.64 s</a> 时，左右两侧分别推进了 8.640 s 和 24.600 s。对齐到仿真时刻 <a href="index.html?task=bowls&amp;contact=hydro&amp;view=sync&amp;t=23.52#compare">23.520 s</a>，五只碗的碗心位置差最大值为 3.178 mm。这一帧在释放阶段，超出了搬运 RMS 的统计窗口。</p>
 <p class="clip-note">两侧分别取三轮中 RTF 居中的一次，步长均为 0.5 ms。动作对齐模式直接比较这两次运行。叠碗的 RMS 差只计搬运窗口，曲线显示全程五只碗中最大的碗心位置差。<a href="../../index.html#results">查看九组数据</a> · <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/blog/replays/README.md">视频口径与复算</a></p>
 <h2 id="s1">1　刚体仿真中哪些量值得复用</h2>
 <h3>1.1　先区分物理模型、数值算法与执行方式</h3>

@@ -13,6 +13,7 @@ MEDIA = ROOT.parent / "blog/replays"
 TASKS = ("bowls", "l1", "l2")
 MODES = ("hydro", "sdf", "convex")
 HZ = 200
+FPS = 25
 
 
 def pairs():
@@ -103,6 +104,9 @@ def export():
             for row in runs:
                 ends = clock(periods, row)
                 assert len(ends) == len(a) == len(b) and np.isfinite(error).all()
+                # Use the last completed control tick at each video frame, just as in the renderer.
+                frame_times = np.arange(np.ceil(float(row["wall_s"]) * FPS) + 1) / FPS
+                ticks = np.searchsorted(ends, frame_times, side="right") - 1
                 clips.append(
                     {
                         "trial": row["trial"],
@@ -110,6 +114,7 @@ def export():
                         "rtf": float(row["rtf"]),
                         "p95": float(row["p95_period_ms"]),
                         "times": np.rint(ends[::10] * 1000).astype(int).tolist(),
+                        "frameMs": (ticks * (1000 // HZ)).tolist(),
                     }
                 )
             # Each bin keeps its 200 Hz peak, including the final state in its own bin.
@@ -121,6 +126,7 @@ def export():
                 "peak": error.max(),
                 "at": int(error.argmax()) / HZ,
                 "error": maxima.round(5).tolist(),
+                "frameError": error[:: HZ // FPS].round(3).tolist(),
             }
     MEDIA.mkdir(exist_ok=True)
     (MEDIA / "runs.js").write_text(

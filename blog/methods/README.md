@@ -16,6 +16,8 @@
 | 原位旋拧 | 41.30 → 19.87 s | [看速度](https://samdianj.github.io/hybrid-solver/blog/methods/?task=l1&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/blog/methods/?task=l1&contact=hydro&view=sync#compare) |
 | 取料装配 | 43.28 → 23.72 s | [看速度](https://samdianj.github.io/hybrid-solver/blog/methods/?task=l2&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/blog/methods/?task=l2&contact=hydro&view=sync#compare) |
 
+以水弹性叠碗为例，实测耗时达到 [22.64 s](https://samdianj.github.io/hybrid-solver/blog/methods/?task=bowls&contact=hydro&view=wall&t=22.64#compare) 时，左右两侧分别推进了 8.640 s 和 24.600 s。对齐到仿真时刻 [23.520 s](https://samdianj.github.io/hybrid-solver/blog/methods/?task=bowls&contact=hydro&view=sync&t=23.52#compare)，五只碗的碗心位置差最大值为 3.178 mm。这一帧在释放阶段，超出了搬运 RMS 的统计窗口。
+
 左侧为优化前，右侧为优化后。速度模式按实测控制周期计时，先完成的一侧停在终态。动作模式对齐仿真时刻，直接比较视频中的两条轨迹。两侧各取三轮中 RTF 居中的一次。还可切换 SDF 和凸分解。[全部 MP4 与误差口径](../replays/README.md)
 
 ## 1　刚体仿真中哪些量值得复用

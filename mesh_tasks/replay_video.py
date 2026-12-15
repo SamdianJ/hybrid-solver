@@ -16,6 +16,7 @@ import show_sharpa as sharpa
 from l2_plan import ramp
 from PIL import Image, ImageDraw, ImageFont
 from replay_data import (
+    FPS,
     HZ,
     MEDIA,
     MODES,
@@ -30,7 +31,6 @@ from replay_data import (
 )
 from show_sharpa import BASE, cam
 
-FPS = 25
 COLORS = ("#ffbc84", "#53e3cb")
 TEXT, MUTED, INK = "#f4f8fc", "#bacbd6", "#0f1c29"
 FONTS = "/usr/share/fonts/opentype/noto/"

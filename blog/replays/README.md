@@ -4,6 +4,8 @@
 
 每行对应一对完整运行，左侧为基线，右侧为 `--fixed-rt`。点击场景进入交互播放器，末列可直接打开无声 MP4。建议先在「速度对比」里跳到右侧完成的时刻，再到「动作对齐」里查看位置差峰值附近的画面。
 
+以双手叠碗为例，打开[优化后刚完成的画面](https://samdianj.github.io/hybrid-solver/?task=bowls&contact=hydro&view=wall&t=22.64#compare)，可以同时读到橙色的 8.640 s 和绿色的 24.600 s。打开[松手时的画面](https://samdianj.github.io/hybrid-solver/?task=bowls&contact=hydro&view=sync&t=23.52#compare)，可查看同一仿真时刻的碗心位置差。链接里的 `t` 表示视频时间，单位为秒。
+
 | 场景与接触 | 左 / 右试验 | 实测耗时 / s | 提速 | RMS 差 / mm | 峰值 / mm | MP4 |
 |---|---|---:|---:|---:|---:|---|
 | [双手叠碗 · 水弹性](https://samdianj.github.io/hybrid-solver/?task=bowls&contact=hydro&view=wall#compare) | fresh1 / fixedRt3 | 77.72 → 22.62 | 3.44× | 0.071 | 3.178 | [速度](https://samdianj.github.io/hybrid-solver/blog/replays/bowls-hydro-wall.mp4) · [动作](https://samdianj.github.io/hybrid-solver/blog/replays/bowls-hydro-sync.mp4) |
@@ -24,7 +26,7 @@
 - **动作对齐**（`sync`）按同一仿真时刻、同一机位比较两组状态。两侧每帧都前进 8 个控制周期。叠碗近景的相机跟随左侧目标，右侧也用这个机位。螺纹任务保留全景小窗。阶段名称由控制计划确定，位置和圈数读取回放姿态。
 - **计时范围**包括控制、物理步、同步、读回和在线诊断。RTF = 仿真时长 / 完整循环耗时。硬件为 RTX 5070 Ti Laptop GPU，单环境。离线渲染、编码和浏览器播放均不计入。RTF 达到 1× 仍可能有控制周期超时，详见[实时性报告](../../mesh_tasks/realtime/README.md)。
 
-视频为 1600 × 800、25 帧/秒的 H.264，最后一帧显示完整终态。编码时长包含最后一帧及边界取整，计算 RTF 请使用[原始计时表](../../mesh_tasks/realtime/measurements.csv)。[首页动图](overview.gif)依次节选三段水弹性速度视频，保留原速。
+视频为 1600 × 800、25 帧/秒的 H.264，最后一帧显示完整终态。点击进度条后，可用左右方向键逐帧查看，每帧相隔 40 ms。编码时长包含最后一帧及边界取整，计算 RTF 请使用[原始计时表](../../mesh_tasks/realtime/measurements.csv)。[首页动图](overview.gif)依次节选三段水弹性速度视频，保留原速。
 
 ## 怎样读位置差
 

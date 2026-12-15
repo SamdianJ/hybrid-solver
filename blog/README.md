@@ -18,6 +18,8 @@ G1 双手托起最后一只碗时，桌上已经叠好了四只。看起来只�
 | 原位旋拧 | 41.30 → 19.87 s | [看速度](https://samdianj.github.io/hybrid-solver/blog/?task=l1&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/blog/?task=l1&contact=hydro&view=sync#compare) |
 | 取料装配 | 43.28 → 23.72 s | [看速度](https://samdianj.github.io/hybrid-solver/blog/?task=l2&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/blog/?task=l2&contact=hydro&view=sync#compare) |
 
+把水弹性叠碗的速度回放停在 [22.64 s](https://samdianj.github.io/hybrid-solver/blog/?task=bowls&contact=hydro&view=wall&t=22.64#compare)，右侧已经叠完五只碗，左侧才推进了 8.640 秒。把两侧的仿真时刻对齐到 [23.520 s](https://samdianj.github.io/hybrid-solver/blog/?task=bowls&contact=hydro&view=sync&t=23.52#compare)，最后一只碗正在落下，两侧碗心高度分别为 89.0 mm 和 86.3 mm。
+
 左侧为优化前，右侧为优化后。速度模式按实测控制周期计时，先完成的一侧停在终态。动作模式对齐仿真时刻，直接比较视频中的两条轨迹。两侧各取三轮中 RTF 居中的一次。还可切换 SDF 和凸分解。[全部 MP4 与误差口径](replays/README.md)
 
 ## 三项任务，共用一份时间预算

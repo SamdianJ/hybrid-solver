@@ -39,8 +39,8 @@
         </button>
         <div class="hs-controls">
           <button type="button" class="hs-play" aria-label="播放">${play}</button>
-          <input class="hs-seek" aria-label="视频进度（秒）" type="range" min="0" step="0.01" value="0">
-          <output></output>
+          <input class="hs-seek" aria-label="视频进度（秒），左右键逐帧查看" type="range" min="0" value="0">
+          <output aria-live="off"></output>
           <select aria-label="播放速度">
             <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
             <option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
@@ -60,8 +60,8 @@
   const video = find("video"), screen = find(".hs-screen"), deck = find(".hs-deck");
   const seek = find(".hs-seek"), speed = find("select"), jump = find(".hs-jump");
   const plot = find(".hs-plot"), error = find(".hs-error");
-  const fmt = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`;
-  let duration, mark, cursor, animation;
+  const fps = 25;
+  let duration, mark, cursor, animation, readout;
 
   function graph(item, sync) {
     const [a, b] = item.runs;
@@ -122,11 +122,31 @@
       ${lines(a,"优化前","hs-before")}${lines(b,"优化后","hs-after")}`;
     graph(item, sync);
     jump.textContent = sync ? "定位峰值附近的画面 →" : "跳到优化完成时刻 →";
-    seek.max = duration;
+    seek.step = 1/fps;
+    seek.max = Math.ceil(duration*fps)/fps;
     speed.value = "1";
+    find(".hs-values").insertAdjacentHTML("beforeend",
+      '<div class="hs-current" aria-live="off"><span></span><b></b><b></b></div>');
+    const [label, left, right] = find(".hs-current").children;
+    if (!sync) {
+      left.className = "hs-before";
+      right.className = "hs-after";
+    }
+    readout = frame => {
+      if (!item.frameError || (!frame && video.paused && !deck.classList.contains("inspected"))) {
+        label.textContent = "点击曲线可定位画面";
+        left.textContent = right.textContent = "";
+        return;
+      }
+      const time = run => (run.frameMs[Math.min(frame, run.frameMs.length-1)]/1000).toFixed(3)+" s";
+      label.textContent = sync ? "当前帧位置差" : "仿真时间";
+      left.textContent = sync ? "" : time(a);
+      right.textContent = sync ? item.frameError[Math.min(frame, item.frameError.length-1)].toFixed(3)+" mm" : time(b);
+    };
     update();
     if (playing) start();
     if (Object.keys(changes).length && location.protocol !== "file:") {
+      url.searchParams.delete("t");
       for (const [key, value] of Object.entries(active)) url.searchParams.set(key, value);
       url.hash = location.hash;
       history.replaceState(null, "", url);
@@ -139,9 +159,11 @@
   function update() {
     cancelAnimationFrame(animation);
     const t = Math.min(duration, video.currentTime);
-    seek.value = t;
+    const frame = Math.floor(video.currentTime*fps + 1e-6);
+    seek.value = frame/fps;
     seek.style.setProperty("--played", 100*t/duration + "%");
-    find("output").textContent = `${fmt(t)} / ${fmt(duration)}`;
+    find("output").textContent = `${Math.min(frame/fps, duration).toFixed(2)} / ${duration.toFixed(2)} s`;
+    readout(frame);
     cursor.setAttribute("transform", `translate(${300*t/duration},0)`);
     if (!video.paused) animation = requestAnimationFrame(update);
   }
@@ -160,11 +182,13 @@
     video.pause();
     video.preload = "auto";
     deck.classList.add("inspected");
-    video.currentTime = t;
+    // Seek just inside the requested frame, including the final partial interval.
+    const frame = t >= duration ? Math.ceil(duration*fps) : Math.floor(t*fps + 1e-6);
+    video.currentTime = frame/fps + .005;
     update();
   }
   screen.onclick = find(".hs-play").onclick = toggle;
-  jump.onclick = () => go((active.view === "wall" ? Math.ceil(mark*25) : Math.round(mark*25))/25 + .005);
+  jump.onclick = () => go((active.view === "wall" ? Math.ceil(mark*fps) : Math.round(mark*fps))/fps);
   find(".hs-plot").onclick = e => {
     const box = find(".hs-plot svg").getBoundingClientRect();
     go(duration*Math.max(0,Math.min(1,(e.clientX-box.left)/box.width)));
@@ -214,4 +238,6 @@
     };
   }
   select();
+  const startTime = Number(url.searchParams.get("t"));
+  if (startTime > 0 && startTime <= duration) go(startTime);
 })();

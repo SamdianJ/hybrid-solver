@@ -88,8 +88,15 @@
 #compare .hs-total span { color: var(--dim); font-size: 13px; text-align: right; line-height: 1.6 }
 #compare .hs-line { color: var(--ink); font-size: 14px; margin: 9px 0 }
 #compare .hs-line b { font-weight: 620; color: var(--ink) }
-#compare .hs-line .hs-before, #compare .hs-line .hs-after { color: var(--before); font-weight: 600 }
-#compare .hs-line .hs-after { color: var(--after) }
+#compare .hs-values .hs-before, #compare .hs-values .hs-after { color: var(--before); font-weight: 600 }
+#compare .hs-values .hs-after { color: var(--after) }
+#compare .hs-current {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  background: #f2f6f7; border-radius: 6px; padding: 7px 9px; margin: 10px 0 4px;
+  color: var(--dim); font-size: 13px; white-space: nowrap;
+}
+#compare .hs-current b { color: var(--ink); font-size: 14px; font-weight: 600 }
+#compare .hs-current b:empty { display: none }
 #compare .hs-line span:first-child::before {
   display: inline-block; background: currentColor; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; content: "";
 }
