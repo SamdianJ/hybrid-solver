@@ -2,6 +2,12 @@
 
 三项任务共用 Newton 碰撞检测和 MJWarp GPU 动力学求解器。控制周期为 5 ms，基线物理步长为 0.5 ms。
 
+**[方法篇 · 刚体求解器的场景级优化与单环境实时性](blog/methods/README.md)**　从接触几何和稀疏求解讲到自适应归约、神经热启动与 FlashNeRD，附十六组摆位配对、逐周期延迟分析和[图表复算脚本](blog/methods/reproduce.py)。
+
+**[工程篇 · G1 双手叠碗仿真，从 77.72 秒到 22.62 秒](blog/README.md)**　记录凸分解修正、CPU/GPU 混合求解与 MJWarp 优化过程。
+
+在 RTX 5070 Ti Laptop GPU 上，保留 0.5 ms 步长与每步碰撞的九组配置各复测三次，27/27 次通过任务且完整循环实时倍数达到 0.8×，其中 21 次达到 1×。按实际时钟逐周期交付仍有超时，详见[实时性与精度对照](mesh_tasks/realtime/README.md)。
+
 | 任务 | 运行入口 | 初始验收记录 |
 |---|---|---|
 | [G1 + Sharpa 原位旋拧 M20](mesh_tasks/SHARPA.md) | `run_sharpa.py` | [sharpa](mesh_tasks/results/baseline/sharpa/checks.json) |
@@ -40,7 +46,7 @@ Git 标签 `baseline-v1` 对应优化前的代码、资产和 [JSON 快照](mesh
 
 ## 离线查看与复算
 
-克隆仓库后，用浏览器直接打开 `mesh_tasks/results/rt/index.html` 或 `mesh_tasks/results/profile/index.html`。两份报告都内嵌了数据。在仓库根目录运行以下命令，只需 Python 和 NumPy，可从每个控制周期的记录重新计算 RTF、延迟和按期率。
+克隆仓库后，用浏览器打开 [方法篇](blog/methods/index.html) 或 [工程篇](blog/index.html) 的 HTML 文件即可离线阅读。`mesh_tasks/results/rt/index.html` 和 `mesh_tasks/results/profile/index.html` 两份交互报告也都内嵌了数据。在仓库根目录运行以下命令，只需 Python 和 NumPy，可从每个控制周期的记录重新计算 RTF、延迟和按期率。
 
 ```bash
 python mesh_tasks/rt_periods.py
