@@ -1,0 +1,48 @@
+{
+  "seed": 200,
+  "samples": 446,
+  "faces": 626357,
+  "contacts": 49312,
+  "unpaired": {
+    "tuned": [],
+    "repeat": []
+  },
+  "base_us": 84.05584707186463,
+  "tuned_us": 79.46633705764674,
+  "speedup": 1.0461607555953363,
+  "aggregate": 1.0577541407362032,
+  "tuned": {
+    "anchor_mm": {
+      "count": 49312,
+      "rms": 0.0,
+      "max": 0.0
+    },
+    "normal": {
+      "count": 49312,
+      "rms": 0.0,
+      "max": 0.0
+    },
+    "relative_stiffness": {
+      "count": 49312,
+      "rms": 1.25209958455798e-07,
+      "max": 6.966712120592857e-07
+    }
+  },
+  "repeat": {
+    "anchor_mm": {
+      "count": 49312,
+      "rms": 0.0,
+      "max": 0.0
+    },
+    "normal": {
+      "count": 49312,
+      "rms": 0.0,
+      "max": 0.0
+    },
+    "relative_stiffness": {
+      "count": 49312,
+      "rms": 1.0293266605081335e-07,
+      "max": 5.956735485576323e-07
+    }
+  }
+}

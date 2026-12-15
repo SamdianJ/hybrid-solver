@@ -1,0 +1,136 @@
+{
+  "swept": {
+    "sharpa_sdf": {
+      "poses": 113,
+      "mean_aabb": 240.58407079646017,
+      "mean_kept": 30.31858407079646,
+      "fraction_culled": 0.8739792540278084,
+      "detected_pairs": 11,
+      "peak_overlap_mm": 0.0005272910465574654,
+      "missing_mujoco_pairs": 0,
+      "removed_gap_mm": [],
+      "newton_contacts": 16,
+      "removed_newton_contacts": 0,
+      "mismatch_frames": 0
+    },
+    "l2_sdf": {
+      "poses": 113,
+      "mean_aabb": 272.11504424778764,
+      "mean_kept": 39.80530973451327,
+      "fraction_culled": 0.8537188201242316,
+      "detected_pairs": 92,
+      "peak_overlap_mm": 0.004108766718235013,
+      "missing_mujoco_pairs": 0,
+      "removed_gap_mm": [],
+      "newton_contacts": 48,
+      "removed_newton_contacts": 0,
+      "mismatch_frames": 0
+    },
+    "sharpa_convex": {
+      "poses": 113,
+      "mean_aabb": 159.49557522123894,
+      "mean_kept": 15.230088495575222,
+      "fraction_culled": 0.9045109027353937,
+      "detected_pairs": 0,
+      "peak_overlap_mm": -0.0,
+      "missing_mujoco_pairs": 0,
+      "removed_gap_mm": [],
+      "newton_contacts": 0,
+      "removed_newton_contacts": 0,
+      "mismatch_frames": 0
+    },
+    "l2_convex": {
+      "poses": 105,
+      "mean_aabb": 149.13333333333333,
+      "mean_kept": 4.942857142857143,
+      "fraction_culled": 0.9668561210805288,
+      "detected_pairs": 0,
+      "peak_overlap_mm": -0.0,
+      "missing_mujoco_pairs": 0,
+      "removed_gap_mm": [],
+      "newton_contacts": 2,
+      "removed_newton_contacts": 0,
+      "mismatch_frames": 0
+    },
+    "tilted": {
+      "poses": 256,
+      "mean_aabb": 258.32421875,
+      "mean_kept": 53.078125,
+      "fraction_culled": 0.7945290408431749,
+      "detected_pairs": 10305,
+      "peak_overlap_mm": 1.6316872031656087,
+      "missing_mujoco_pairs": 0,
+      "removed_gap_mm": [],
+      "newton_contacts": 10314,
+      "removed_newton_contacts": 0,
+      "mismatch_frames": 0
+    }
+  },
+  "coacd": {
+    "sharpa_sdf": {
+      "poses": 113,
+      "mean_aabb": 263.929203539823,
+      "mean_kept": 87.59292035398231,
+      "fraction_culled": 0.6681196351931331,
+      "detected_pairs": 5725,
+      "peak_overlap_mm": 0.21866086235055646,
+      "missing_mujoco_pairs": 0,
+      "removed_gap_mm": [],
+      "newton_contacts": 5723,
+      "removed_newton_contacts": 0,
+      "mismatch_frames": 0
+    },
+    "l2_sdf": {
+      "poses": 113,
+      "mean_aabb": 315.08849557522126,
+      "mean_kept": 115.82300884955752,
+      "fraction_culled": 0.6324111782053082,
+      "detected_pairs": 7192,
+      "peak_overlap_mm": 0.2383153529680755,
+      "missing_mujoco_pairs": 0,
+      "removed_gap_mm": [],
+      "newton_contacts": 7177,
+      "removed_newton_contacts": 0,
+      "mismatch_frames": 0
+    },
+    "sharpa_convex": {
+      "poses": 113,
+      "mean_aabb": 155.69911504424778,
+      "mean_kept": 46.61946902654867,
+      "fraction_culled": 0.7005797430942367,
+      "detected_pairs": 1007,
+      "peak_overlap_mm": 0.11544211571963223,
+      "missing_mujoco_pairs": 0,
+      "removed_gap_mm": [],
+      "newton_contacts": 1024,
+      "removed_newton_contacts": 0,
+      "mismatch_frames": 0
+    },
+    "l2_convex": {
+      "poses": 104,
+      "mean_aabb": 132.7596153846154,
+      "mean_kept": 20.35576923076923,
+      "fraction_culled": 0.846671977982183,
+      "detected_pairs": 267,
+      "peak_overlap_mm": 0.010436093414978087,
+      "missing_mujoco_pairs": 0,
+      "removed_gap_mm": [],
+      "newton_contacts": 275,
+      "removed_newton_contacts": 0,
+      "mismatch_frames": 0
+    },
+    "tilted": {
+      "poses": 256,
+      "mean_aabb": 286.44921875,
+      "mean_kept": 115.6484375,
+      "fraction_culled": 0.5962689721945698,
+      "detected_pairs": 24061,
+      "peak_overlap_mm": 1.7446492134802973,
+      "missing_mujoco_pairs": 0,
+      "removed_gap_mm": [],
+      "newton_contacts": 24100,
+      "removed_newton_contacts": 0,
+      "mismatch_frames": 0
+    }
+  }
+}

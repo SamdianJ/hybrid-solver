@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G1 桌面操作 · 实时性与精度</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f7;color:#152c40;font:15px/1.56 "Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1260px;margin:auto;padding:28px}
+h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:-.6px}h2{font-size:19px}
+header,.between,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:20px}p,small,.muted{font-size:13px;color:#566c7c}small{color:#116d71;font-weight:600;letter-spacing:1.6px}
+section{background:white;border:1px solid #dbe3e9;padding:20px 24px;border-radius:14px;margin-bottom:15px}
+select,button{color:inherit;border:1px solid #ccd9df;border-radius:6px;background:white;font:inherit;cursor:pointer}
+select{padding:6px 10px;font-size:14px;max-width:100%;min-width:0}.legend{justify-content:start;gap:22px;padding:12px 0;color:#405869;font-size:13px}
+i{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:2px}
+.scroll{overflow-x:auto}.grid{display:grid;grid-template-columns:104px 106px 68px minmax(160px,1fr) 80px 121px 78px 65px;align-items:center;gap:10px;text-align:right;min-width:894px}
+.grid>*:nth-child(-n+2){text-align:left}.head{font-size:12px;color:#617987;padding:6px 9px}
+.row{width:100%;padding:8px 9px;border:1px solid transparent;font-size:14px}.row:hover{background:#f3f7fa}.row[aria-pressed=true]{border-color:#85bfc7;background:#eff9f9}
+.track{position:relative;background:#eff3f6;height:22px;border-radius:3px}
+.track i,.track em,.track b,.track s{position:absolute;display:block;left:0}
+.track i{height:100%;background:#c4ebdd;border-left:1px solid #77b19c;border-right:1px solid #77b19c}
+.track b{height:8px;bottom:3px;border-radius:0 2px 2px 0;background:#007c76}
+.track em{height:4px;top:3px;background:#7e93a6}
+.track s{width:3px;height:12px;bottom:1px;background:#003b41}
+.ok{color:#067763}.bad{color:#aa4422}.line{border-top:1px solid #e0e6ea;margin:5px 0}
+.note{margin-top:10px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:16px 0}
+.metrics div{border-left:2px solid #bdd6d8;padding-left:13px}.metrics b{display:block;font:600 23px/1.5 system-ui;color:#095f67}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{border-bottom:1px solid #e6edf2;font-size:13px;text-align:right;padding:7px 10px}th{color:#597182;font-weight:500;background:#f5f8fa;position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}tr:hover td{background:#f0f8f8}tr.active td{background:#e2f3f0}
+td button{border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;padding:0}
+code{display:block;overflow-wrap:anywhere;padding:12px;background:#16344c;color:white;border-radius:6px;margin:12px 0;font:14px/1.55 monospace}
+#picker,#pacing{margin-top:14px;border-top:1px solid #dce6eb;padding-top:12px}
+#picker summary,#pacing summary{color:#006e70;font-weight:600;cursor:pointer}
+#picker .between{justify-content:flex-start;margin:12px 0}
+#picker button{font-size:13px;padding:4px 8px}
+#picker [hidden]{display:none}
+#suggested,#paceCommand{user-select:all}
+#paceAt,#at{text-wrap:balance}
+label{font-size:13px}.scroll.table{max-height:388px}
+#trend{margin:18px 0;border-top:1px solid #dce6eb;padding-top:14px}
+#trend svg,#pacePlot svg{width:100%;min-width:660px;display:block;font:12px sans-serif;fill:#486174}
+#trend circle[role]{cursor:pointer;stroke:white;stroke-width:1.4px}
+#trend circle[role]:hover,#trend circle[role]:focus{stroke:#17386c;stroke-width:2px;outline:0}
+@media(max-width:960px){
+ .grid{min-width:0;grid-template-columns:18% minmax(80px,1fr) 47px 46px 31px;gap:5px;padding:8px 3px;font-size:12px}
+ .grid>span:nth-child(4){grid-row:2;grid-column:1/3;text-align:left}
+ .grid>span:nth-child(6){grid-row:2;grid-column:4/6;color:#566c7c;white-space:nowrap}
+ .grid>span:nth-child(7){grid-row:2;grid-column:3;color:#566c7c}
+ .legend{gap:7px 14px;font-size:12px}
+}
+@media(max-width:740px){main{padding:12px}h1{font-size:25px}section{padding:14px}.metrics{grid-template-columns:repeat(2,1fr)}}
+#sampleBody{display:grid;grid-template-columns:minmax(210px,24%) 1fr;gap:18px;align-items:center}
+#desk svg{width:100%;display:block}#sampleBody .scroll{min-width:0}
+@media(max-width:900px){#sampleBody{display:block}#desk{max-width:320px;margin:12px auto}}
+#tradeoffs .bar{width:27%;min-width:135px;padding-right:0}#tradeoffs td{padding-block:5px}
+#placement .track,#tradeoffs .track{height:14px}#tradeoffs td:nth-child(4) b{background:#6f86ac}
+#tradeoffs th[colspan]{text-align:center}#tradeoffs td:first-child{font-weight:500}
+#horizon h3{font-size:15px;margin:20px 0 6px}
+@media(max-width:740px){
+ #tradeoffs,#tradeoffs tbody{display:block}
+ #tradeoffs tr{display:grid;grid-template-columns:minmax(0,1fr) 70px;align-items:center;border-bottom:1px solid #e6edf2;padding:5px 0}
+ #tradeoffs tr:has(th){display:none}
+ #tradeoffs td{border:0;padding:2px 4px}
+ #tradeoffs td:first-child{font-weight:600}
+ #tradeoffs td:last-child{grid-column:2;grid-row:1}
+ #tradeoffs .bar{width:auto;min-width:0}
+ #tradeoffs .track{height:11px}
+ #tradeoffs .track b{height:7px;bottom:2px}
+ #clock{border-left:4px solid #007c76}
+ #risk{border-left:4px solid #6f86ac}
+}
+</style>
+<main>
+<header>
+<div><small>NEWTON  /  MJWARP　·　单环境 GPU</small><h1>G1 桌面操作的实时性与精度</h1>
+<p>RTX 5070 Ti Laptop　·　200 Hz 控制　·　完整循环计时，含控制、同步和状态读回，排除初始化和渲染</p></div>
+<div class="between">
+<select id="series" aria-label="选择配置"><option value="fixedRt">0.5 ms · 按任务选取的组合</option><option value="stable">分场景预设</option><option value="final">首轮筛选</option><option value="baked">0.5 ms · 求解器预计算</option><option value="patch">0.5 ms · 预计算，水弹性叠碗加缓存</option><option value="pipeline">0.5 ms · 水弹性叠碗加缓存与提前启动</option><option value="patchNine">预计算，水弹性叠碗 9 子步与缓存</option><option value="patchEight">预计算，水弹性叠碗 8 子步与缓存</option><option value="patchSix">预计算，水弹性叠碗 6 子步、缓存与提前启动</option><option value="patchMixPipe">0.5 ms · 水弹性叠碗加缓存、提前启动与归约</option><option value="patchMix">预计算，水弹性叠碗加缓存与归约</option><option value="terms">0.5 ms · 合并接触计算</option><option value="keep">0.5 ms · 分开计算</option><option value="strict">0.5 ms 初版加速</option><option value="quick">优先低延迟</option><option value="fastset">低延迟初版</option><option value="latency">大步长初测（含失败）</option></select>
+<select id="metric" aria-label="比较指标"><option value="rtf">完整循环 RTF</option><option value="slowest_second_rtf">最慢 1 秒 RTF</option><option value="gpu_rtf">GPU 物理 RTF</option><option value="p95_period_ms">控制周期 P95（ms）</option><option value="loop_us">每个物理步（μs）</option></select></div>
+</header>
+<section>
+<div class="between"><h2>三项任务 × 三种接触模型</h2><p id="status"></p></div>
+<div class="legend"><span><i style="background:#7e93a6"></i>0.5 ms 基线中位数</span><span><i style="background:#007c76"></i>所选配置中位数</span><span id="band"><i style="background:#c4ebdd"></i><span id="target">目标 0.8–1.0×</span></span><span id="scale"></span></div>
+<div class="scroll" id="matrix"></div>
+<p class="note">点击任务行查看试验。达标要求该格每次均通过验收且达到对应速度，按 P95 则要求每次 P95 ≤ 6.25 或 5 ms。基线取本轮 fresh1–3 中通过验收的记录。范围为所选配置的最小值至最大值，右列显示通过次数 / 实测次数。Convex 基线使用与优化配置相同的分段凸包，原版 CoACD 结果在下表的 ref 行。水弹性取料在 1 ms 初测中翻倒，低延迟组改用 0.833 ms。并发时的实测 RTF 受其他进程影响。后续复测按相同参数选取首个有监测且未发现并发的完整计时，另存<a href="../../realtime/contended.csv">受干扰的原始记录</a>。另有一次敏感摆位试验遇到 CUDA 719，未生成完整结果，单独记录于<a href="../../realtime/DETAILS.md#三套候选配置的重复试验">执行异常说明</a>。</p>
+<details id="picker">
+<summary id="pickTitle">按实时目标选择配置</summary>
+<div class="between">
+<label>目标 <select id="goal"><option value="0.8">0.8×</option><option value="1">1.0×</option></select></label>
+<label>要求 <select id="budget"><option value="rtf">全程平均</option><option value="slowest_second_rtf">任意连续 1 秒</option><option value="p95_period_ms">控制周期 P95</option></select></label>
+<label id="includeLabel"><input type="checkbox" id="include" checked> 同时检查新摆位</label>
+<label id="keepLabel" hidden><input type="checkbox" id="keepContacts"> 保留全部原生接触</label>
+<button id="inspect" type="button">查看对应复测</button>
+</div>
+<p id="choice"></p><code id="suggested"></code>
+<p>比较原步长分开计算、合并计算、求解器预计算、分场景预设和低延迟。水弹性叠碗另比较 10、9、8、6 子步区域缓存。勾选保留全部原生接触时，排除低延迟和所有额外归约方案。勾选新摆位会加入 200–207。水弹性各项和凸包的预计算、原步长合并还加入 301–316。默认摆位每项三次，加上相同配置的独立确认批次。水弹性叠碗还计入已完成的同配置敏感摆位复测，默认只加摆位 3，勾选新摆位则再加 200、201、203。要求入选的每次运行都通过、达到目标且采样未发现其他 GPU 计算进程。优先选择更小的固定物理步长，同步长优先保留全部接触，再按所选指标最差一次的表现排序。步长不能单独代表精度，请结合下方误差表。命令从 mesh_tasks 运行，重复使用 demo 标签会更新该条结果。</p>
+</details>
+<details id="pacing" hidden>
+<summary id="paceTitle">按实际时钟运行</summary>
+<p>每个控制周期推进 5 ms，按目标倍速分配墙钟预算。提前完成会等待，超时后继续追赶。计入唤醒抖动，不跳步。摆位 3 的两种低延迟设置、水弹性叠碗的 6 子步缓存设置和 10 子步并行归约设置各测三轮，其余各测一次，关闭循环内进度打印。位置差相对相同几何、相同摆位的 0.5 ms 原始参考，两次均通过才比较。叠碗 RMS 取搬运期的碗心，峰值取全程五只碗。L1 取螺母轴向位置，L2 取螺母三维位置。点击方法查看实测延迟和复测命令。</p>
+<div class="scroll"><table>
+<thead><tr><th>方案</th><th>目标</th><th>含等待 RTF</th><th>步长 ms</th><th>按期完成</th><th>超时 / 周期</th><th>延迟 P99 ms</th><th>最大延迟 ms</th><th>结束延迟 ms</th><th>最长工作 ms</th><th>其中 GPU ms</th><th>图外 ms</th><th>位置 RMS mm</th><th>位置峰值 mm</th><th>验收</th></tr></thead>
+<tbody id="pacedRows"></tbody>
+</table></div>
+<div class="between"><p>每 0.1 仿真秒内最大的实测延迟</p><p id="paceAt"></p></div>
+<div class="scroll" id="pacePlot"></div><p id="paceResult" hidden></p><code id="paceCommand"></code>
+</details>
+</section>
+<section>
+<div class="between"><h2 id="title"></h2><div><label><input type="checkbox" id="fixed"> 只看 0.5 ms　</label><label><input type="checkbox" id="quiet"> 隐藏已知并发　</label><label>摆位 <select id="layout"></select></label></div></div>
+<div class="metrics" id="detail"></div>
+<div id="trend"><div class="between"><select id="chart" aria-label="图表类型"><option value="time">分时段 RTF</option><option value="lag08">0.8× 累计延迟</option><option value="lag10">1× 累计延迟</option><option value="accuracy">RTF 与位置误差</option><option value="depth_max_mm">RTF 与工件穿透</option><option value="grip_max_mm">RTF 与手部穿透</option></select><p id="at"></p></div><div class="scroll" id="plot"></div>
+<p id="caption"></p></div>
+<div class="scroll table"><table><thead><tr id="fields"></tr></thead><tbody id="history"></tbody></table></div>
+<p class="note" id="quality"></p><code id="command"></code>
+<p>选择试验名可查看对应命令，在 mesh_tasks 目录运行会覆盖该标签下的结果。验收检查包含每个物理步的峰值和溢出状态。并发列给出监测到多个 GPU 计算进程的样本数 / 总样本数，未采样用短横线表示。已知并发时省略相对提速。</p>
+</section>
+<section id="holdouts" hidden>
+<div class="between"><h2>双手叠碗 · 新摆位</h2><select id="sampleSeed" aria-label="切换新摆位"></select></div>
+<div id="oosReport" hidden>
+<p class="note">摆位 200–207 汇总。速度范围包含失败运行，位置误差仅比较均通过的轨迹。点击摆位编号可查看该组失败的布局或其中速度最低的一次。</p>
+<div class="scroll"><table><thead><tr><th>接触</th><th>配置</th><th>通过</th><th>通过且 ≥0.8×</th><th>RTF 中位</th><th>范围</th><th>最慢 1 秒下界</th><th>P95 ms</th><th>最大搬运 RMS mm</th><th>最大全程 RMS mm</th><th>最大姿态 RMS °</th><th>摆位</th></tr></thead><tbody id="oos"></tbody><tbody id="confirmations"></tbody></table></div>
+</div>
+<div id="sampleBody"><div id="desk"></div>
+<div class="scroll"><table><thead><tr><th>方案</th><th>步长 ms</th><th>RTF</th><th>P95 ms</th><th>搬运差 mm</th><th>搬运碗轴 °</th><th>全程差 mm</th><th>全程碗轴 °</th><th>完整姿态 °</th><th>末段漂移 mm</th><th>底碗高度差 mm</th><th>第二次放碗<br>下层接触帧</th><th>同期抬升 mm</th><th>12 s 底碗倾角 °</th><th>12 s 最低点 mm</th><th>验收</th></tr></thead><tbody id="samples"></tbody></table></div></div>
+<p class="note">底碗高度差取 6、12、18、24 秒时距 37.7 mm 的最大绝对差。每次都须小于 2 mm。下层接触帧统计第二次下降和松手的 228 个控制周期中，任意一只手碰到下层两只碗的末步采样次数。同期抬升取碗心相对目标的最大上偏差。最低点为原始网格最低顶点相对桌面的高度，负数表示轻微穿入或更深的重叠。补测单列，不计入上方的新摆位汇总。</p>
+<p class="note">桌面俯视，G1 在下方。绿色碗为堆叠目标，数字标记搬运顺序。搬运只统计正在移动的碗，全程统计五只碗，完整姿态包含绕碗轴的转动。各项 RMS 差均对照该摆位、同几何的 0.5 ms 轨迹。原生复跑使用与对照完全相同的参数。未通过的对照不参与误差计算。</p>
+</section>
+<section id="methods" hidden>
+<div class="between"><h2>水弹性叠碗 · 优化方向对照</h2><select id="pair" aria-label="选择对照">
+<option value="bakeInit">预计算后 · 接触归约与神经初值</option>
+<option value="bakeAblation">预计算 · 各步骤单独提速</option>
+<option value="flashBake10">预计算后 · FlashNeRD 0.5 ms</option>
+<option value="flashBake4">预计算后 · FlashNeRD 1.25 ms</option>
+<option value="proof">换序复测 0.5 ms · 三轮中位数</option>
+<option value="flashAgain10">FlashNeRD 换序复测 0.5 ms</option>
+<option value="flashAgain4">FlashNeRD 换序复测 1.25 ms</option>
+<option value="median">融合求解 0.5 ms · 三轮中位数</option>
+<option value="tree10">关节分组 · 原生接触</option>
+<option value="treeReduce">关节分组 · 自适应归约</option>
+<option value="treeQuiet">关节分组 · 低速反向初值</option>
+<option value="flash10">FlashNeRD 0.5 ms · 三轮中位数</option>
+<option value="flash4">FlashNeRD 1.25 ms · 三轮中位数</option>
+<option value="io10">原始步长 0.5 ms</option><option value="paired4">自适应归约 1.25 ms</option>
+<option value="tunedNative">加速求解器 0.5 ms</option>
+<option value="boost1Native">融合求解 0.5 ms · 1</option><option value="boost2Native">融合求解 0.5 ms · 2</option><option value="boost3Native">融合求解 0.5 ms · 3</option>
+<option value="native10">双流 0.5 ms</option><option value="native4">双流 1.25 ms</option>
+<option value="strict1">实时预设 0.5 ms · 1</option><option value="strict2">实时预设 0.5 ms · 2</option><option value="strict3">实时预设 0.5 ms · 3</option>
+<option value="latency1">实时预设 1.25 ms · 1</option><option value="fastset1">实时预设 1.25 ms · 2</option><option value="fastset2">实时预设 1.25 ms · 3</option>
+</select></div>
+<p class="note">各组使用相同的控制目标和摆位 3。搬运位置差相对各轮首行，只统计验收通过的成对试验。三轮汇总取各项中位数，计时包含失败试验。并发列为检测到并发的采样次数与总采样次数。</p>
+<div class="scroll"><table><thead><tr><th>方法</th><th>RTF</th><th>P95 ms</th><th>接触/步</th><th>迭代/步</th><th>搬运 RMS mm</th><th>模型替代自由动力学</th><th>并发</th><th>验收</th></tr></thead><tbody id="pairs"></tbody></table></div>
+<p class="note">神经热启动只给出初值，选择网络在原生和解析残差之间选择。FlashNeRD 预测机器人自由加速度，触发风险检查时回退。各组保留逐步碰撞和约束求解。</p>
+</section>
+<section id="matched" hidden>
+<div class="between"><h2>同一物理状态下的独立对照 · 水弹性叠碗 0.5 ms</h2>
+<select id="probeOrder" aria-label="同状态试验顺序"><option value="methods">第一轮</option><option value="methods_reverse">第二轮 · 交换测试顺序</option></select></div>
+<p id="probeNote" class="note"></p>
+<div class="scroll"><table><thead><tr><th>方法</th><th>接触/步</th><th>迭代/步</th><th>中位时间 μs</th><th>配对耗时比</th><th>约束合力差 N</th><th>松手时合力差 N</th><th>手指力矩差 mN·m</th></tr></thead><tbody id="probeRows"></tbody></table></div>
+<p class="note">计时从已有接触的转换到约束求解结束，含归约与初值推理。每个样本以首尾原生耗时的平均值为分母，报告比值的中位数。合力按各碗平移约束力统计，力矩按 40 个手指关节的广义约束力统计。两者取相对原生结果的 RMS 差，无法恢复表面压力分布。</p>
+</section>
+<section id="horizon" hidden>
+<div class="between"><h2>相同 5 ms 控制窗口内的偏差 · 双手叠碗</h2>
+<select id="horizonSeed" aria-label="窗口对照摆位"></select></div>
+<p id="windowNote" class="note"></p>
+<div class="between note">
+<select id="clock" aria-label="整段计时"><option value="rtf">完整循环 RTF ↑</option><option value="p95_period_ms">控制周期 P95 ms ↓</option></select>
+<select id="risk" aria-label="局部精度"><option value="release">松手合力差 N ↓</option><option value="all">全程合力差 N ↓</option><option value="finger">指关节力矩差 mN·m ↓</option><option value="velocity">碗线速度差 mm/s ↓</option></select></div>
+<div class="scroll"><table id="tradeoffs"></table></div>
+<p class="note">深绿色为同一摆位完整运行的计时中位数，浅绿色带是 0.8–1× 或 5–6.25 ms。蓝灰色为独立试验的局部 RMS 差，每个 5 ms 窗口均从同一状态开始。数值越小，局部结果越接近参考。只展示有同设置完整运行的选项，验收列为通过次数 / 实测次数。</p>
+<h3>逐项误差</h3>
+<div class="scroll"><table><thead><tr><th>方法</th><th>步长 ms</th><th>细步占比</th><th>碗心 mm</th><th>线速度 mm/s</th><th>角速度 rad/s</th><th>合力 N</th><th>松手合力 N</th><th>关节角 °</th><th>指关节力矩 mN·m</th><th>合力最大差 N</th></tr></thead><tbody id="windows"></tbody></table></div>
+<p class="note">每个窗口从 0.5 ms 原生轨迹的同一状态和控制指令开始，预测器各自保留历史。位置和速度取窗口终点，约束合力按窗口内全部物理步取平均。角度统计 57 个机器人关节，力矩统计 40 个指关节。碗的位置、速度和力取三维差向量的模。最后一列为最大差，其余误差均为 RMS。完整轨迹的累积偏差请查看上方各次验收。</p>
+</section>
+<section id="placement" hidden>
+<div class="between"><h2>从相同状态开始放碗 · 水弹性接触</h2>
+<select id="placementSeed" aria-label="放碗对照摆位"></select>
+<select id="placementMetric" aria-label="放碗误差"><option value="mm">碗心距离 mm</option><option value="axis_deg">碗轴夹角 °</option><option value="attitude_deg">完整姿态角 °</option></select></div>
+<p class="note">从第 5、11、17、23 秒分别开始。各分支使用相同的初始位姿、速度、原生热启动和控制命令，连续推进 1 秒。每次统计底碗及已搬运的碗，包含当次放下的碗，共 14 个样本。</p>
+<div class="scroll"><table id="placementRows"></table></div>
+<p class="note">各时刻显示相对 0.5 ms 原生仿真的 RMS 差，末列为 1 秒时的最大差。图中浅色带覆盖三次原生复跑的 RMS 范围。碗轴夹角忽略绕轴自转，完整姿态角包含自转。</p>
+</section>
+<p>完整循环 RTF 为仿真时长除以墙钟时间，GPU 物理 RTF 用物理图两端的 CUDA 事件计时。RTF 达到 1× 时仍可能出现超过 5 ms 的控制周期。基线与分场景预设之间，物理步长、碰撞与求解方法可能同时变化。点击各次试验查看完整参数。</p>
+</main>
+<script>
+const runs=__RUNS__;
+const curves=__CURVES__;
+const flash=__FLASH__;
+const paced=__PACED__;
+const byId=id=>document.getElementById(id);
+const nameOf={bowls:'双手叠碗',l1:'原位旋拧',l2:'取料装配',hydro:'Hydroelastic',sdf:'SDF',convex:'Convex'};
+const tasks=['bowls','l1','l2'],modes=['hydro','sdf','convex'];
+const fmt=(v,n=3)=>v==null?'–':v.toFixed(n);
+const stepLabel=r=>r?.fine_release?fmt(5/r.substeps,2)+' / '+fmt(2.5/r.substeps,2):fmt(r?.dt_ms);
+const med=v=>{const s=v.slice().sort((a,b)=>a-b);return s.length?(s[(s.length-1)>>1]+s[s.length>>1])/2:null};
+const text=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+let task='bowls',mode='hydro',selected,sets;
+function featured(r){
+ let key=byId('series').value;
+ if((key.startsWith('patch')||key==='pipeline')&&(r.task!=='bowls'||r.mode!=='hydro'))key='baked';
+ return new RegExp('^'+key+'[0-9]+$').test(r.trial);
+}
+function matrix(){
+ const metric=byId('metric').value,rt=metric.endsWith('rtf'),digits=rt?3:(metric==='loop_us'?0:2);
+ sets=tasks.flatMap(t=>modes.map(m=>{
+ const all=runs.filter(r=>r.task===t&&r.mode===m&&r.seed===3);
+ const baseRuns=all.filter(r=>/^fresh[123]$/.test(r.trial));
+ const values=baseRuns.filter(r=>r.passed&&r[metric]!=null).map(r=>r[metric]);
+ const base=baseRuns.length?{passed:values.length>0,[metric]:med(values)}:null;
+ return {t,m,base,items:all.filter(featured)};
+ }));
+ const latency=metric==='p95_period_ms';
+ const max=Math.max(rt?1.1:latency?6.25:1,...sets.flatMap(g=>[...g.items,g.base].filter(Boolean).map(r=>r[metric]||0)))*1.05;
+ const pos=v=>(v*100/max)+'%';
+ const qualifying=limit=>sets.filter(g=>g.items.length&&g.items.every(r=>r.passed&&(
+  rt?r[metric]>=limit:latency?r[metric]<=5/limit:r.rtf>=limit
+ ))).length;
+ const label={rtf:'全程',slowest_second_rtf:'最慢 1 秒',gpu_rtf:'仅 GPU',p95_period_ms:'按 P95',loop_us:'全程'}[metric];
+ const trials=sets.flatMap(g=>g.items);
+ byId('status').textContent=label+'　'+qualifying(.8)+'/9 组达到 0.8×　·　'+qualifying(1)+'/9 组达到 1×　·　'+trials.filter(r=>r.shared_gpu).length+'/'+trials.length+' 次检测到并发';
+ byId('scale').textContent=(rt?'越高越快':'越低越快')+'，横轴 0 至 '+fmt(max,digits);
+ byId('band').hidden=!rt&&!latency;
+ byId('target').textContent=latency?'目标 5–6.25 ms':'目标 0.8–1.0×';
+ byId('matrix').innerHTML='<div class="grid head">'+['任务','接触模型','步长 ms',byId('metric').selectedOptions[0].text,'中位数','复测范围','基线','通过'].map(x=>'<span>'+x+'</span>').join('')+'</div>';
+ for(const {t,m,items,base} of sets){
+  if(m==='hydro')byId('matrix').insertAdjacentHTML('beforeend','<div class="line"></div>');
+  const row=document.createElement('button'),vals=items.map(x=>x[metric]).filter(n=>n!=null),v=med(vals),ok=items.filter(r=>r.passed).length;
+  row.className='grid row'; row.setAttribute('aria-pressed',t===task&&m===mode);
+  const band=rt||latency?'<i style="left:'+pos(latency?5:.8)+';width:'+pos(latency?1.25:.2)+'"></i>':'';
+  const mark=base?.passed?'<em style="width:'+pos(base[metric])+'"></em>':'';
+  const bar='<div class="track">'+band+mark+(v===null?'':'<b style="width:'+pos(v)+'"></b>'+vals.map(n=>'<s style="left:'+pos(n)+'"></s>').join(''))+'</div>';
+  const range=vals.length?fmt(Math.min(...vals),digits)+'–'+fmt(Math.max(...vals),digits):'–';
+  row.innerHTML=[nameOf[t],nameOf[m],stepLabel(items[0]),bar,'<strong>'+fmt(v,digits)+'</strong>',range,base?(base.passed?fmt(base[metric],digits):'<span class="bad">未通过</span>'):'–','<b class="'+(ok===items.length?'ok':'bad')+'">'+ok+'/'+items.length+'</b>'].map(x=>'<span>'+x+'</span>').join('');
+  row.onclick=()=>{task=t;mode=m;selected=null;matrix();layouts();historyTable()};
+  byId('matrix').appendChild(row);
+ }
+ pick();
+}
+function bowlFailure(r){
+ if(!r||r.passed||r.task!=='bowls')return '';
+ return (r.failed_at_s||[]).map(s=>s+' s 放置未通过。'+(r['bottom_'+s+'s_mm']==null?'':'底碗中心高 '+fmt(r['bottom_'+s+'s_mm'])+' mm，偏斜 '+fmt(r['bottom_tilt_'+s+'s_deg'],2)+'°。')).join('')+'末段最大漂移 '+fmt(r.drift_mm)+' mm。';
+}
+function pacedTable(){
+ const cases=paced.filter(r=>r.task===task&&r.mode===mode&&r.seed===3);
+ byId('pacing').hidden=!cases.length;
+ byId('paceTitle').textContent='按实际时钟运行　·　'+nameOf[task]+' / '+nameOf[mode];
+ const names={reducedPipe:'缓存、提前启动与归约',six:'6 子步、缓存与提前启动',fixedRt:'0.5 ms 按任务选取',baked:task==='bowls'&&mode==='hydro'?'预计算与区域缓存':'求解器预计算',quick:'低延迟',nine:'9 子步与缓存',eight:'8 子步与缓存',mixed:'缓存与归约',pipeline:'缓存与提前启动',fast:'预计算与低延迟'};
+ const info=byId('paceCommand'),body=byId('pacedRows');
+ body.replaceChildren();
+ for(const r of cases.sort((a,b)=>a.target-b.target||a.dt_ms-b.dt_ms)){
+  const tr=body.insertRow(),go=document.createElement('button');
+  const group=r.trial.match(/^(quick|fast|six|reducedPipe)([23])?$/);
+  go.textContent=group?names[group[1]]+' · '+(group[2]||1):names[r.trial]||r.trial;
+  go.onclick=()=>{
+   body.querySelector('tr.active')?.classList.remove('active');
+   tr.classList.add('active');
+   info.textContent=r.command;
+   const note=byId('paceResult');
+   note.hidden=r.passed||task!=='bowls';
+   note.textContent=bowlFailure(r);
+   curvePlot(byId('pacePlot'),byId('paceAt'),go.textContent+' '+r.target+'×',r.sim_s,r.lag,true);
+  };
+  tr.insertCell().append(go);
+  for(const v of [r.target+'×',fmt(r.rtf,5),fmt(r.dt_ms),fmt(r.on_time_pct,2)+'%',r.misses+' / '+r.ticks,fmt(r.p99_late_ms),fmt(r.max_late_ms),fmt(r.end_late_ms),fmt(r.peak_work_ms),fmt(r.gpu_at_peak_ms),fmt(r.outside_at_peak_ms),fmt(r.carry_rms_mm??r.nut_rms_mm),fmt(r.xyz_max_mm??r.nut_max_mm),r.passed?'通过':'未过'])tr.insertCell().textContent=v;
+ }
+ body.querySelector('button')?.click();
+}
+function pick(){
+ pacedTable();
+ const include=task==='bowls'&&byId('include').checked;
+ byId('includeLabel').hidden=task!=='bowls';
+ const hydroBowls=task==='bowls'&&mode==='hydro';
+ byId('keepLabel').hidden=!hydroBowls;
+ byId('pickTitle').textContent='按实时目标选择配置　·　'+nameOf[task]+' / '+nameOf[mode];
+ const metric=byId('budget').value, goal=+byId('goal').value;
+ const all=runs.filter(r=>r.task===task&&r.mode===mode);
+ const specs=[
+  ['baked','bakedCheck','--baked'],['terms','termsCheck','--keep-dt --contact-terms'],['keep',mode==='hydro'?'coneQuietCheck':null,'--keep-dt'],
+  ['stable',{hydro:'hold',sdf:'holdS',convex:'holdC9'}[mode],'--preset'],['quick','fast','--low-latency']
+ ];
+ if(hydroBowls){
+  specs.push(['patch','patchCheck','--baked --cache-patches']);
+  for(const [key,extra] of [['pipeline','--pipeline-dynamics'],['patchNine','--steps 9'],['patchEight','--steps 8'],['patchSix','--steps 6 --pipeline-dynamics'],['patchMix','--reduction adaptive'],['patchMixPipe','--reduction adaptive --pipeline-dynamics']]){
+   specs.push([key,key+'Check','--baked --cache-patches '+extra]);
+  }
+ }
+ const choices=[];
+ for(const [key,extra,flags] of specs){
+  const rows=[1,2,3].map(n=>all.find(r=>r.seed===3&&r.trial===key+n));
+  const convexBowls=task==='bowls'&&mode==='convex';
+  const configured=hydroBowls?'pipeline':convexBowls?'terms':'baked';
+  const repeat=key===configured?'fixedRt':convexBowls&&key==='baked'?'convexRepeat':null;
+  if(repeat)rows.push(...all.filter(r=>r.seed===3&&[1,2,3].some(n=>r.trial===repeat+n)));
+  if(include&&convexBowls&&repeat&&all.some(r=>r.trial===repeat+'Check')){
+   for(let seed=301;seed<=316;seed++)rows.push(all.find(r=>r.seed===seed&&r.trial===repeat+'Check'));
+  }
+  if(include)for(let seed=200;seed<=207;seed++)rows.push(all.find(r=>r.seed===seed&&r.trial===extra));
+  if(include&&mode==='hydro')for(let seed=301;seed<=316;seed++)rows.push(all.find(r=>r.seed===seed&&r.trial===extra));
+  if(hydroBowls){
+   const arm={baked:'Bake',patch:'Cache',patchMix:'Reduce',patchNine:'Nine',patchEight:'Eight',pipeline:'Pipe',patchMixPipe:'MixPipe',quick:'Quick',patchSix:'Six'}[key];
+   if(arm)rows.push(...all.filter(r=>r.trial.slice(0,-1)==='stress'+arm&&(include||r.seed===3)));
+  }
+  if(!rows.every(r=>r?.passed&&r.monitor_samples>0&&!r.shared_gpu&&r.rtf>=goal&&r[metric]>0))continue;
+  const score=Math.min(...rows.map(r=>metric==='p95_period_ms'?5/r[metric]:r[metric]));
+  const reduced=rows.some(r=>r.reduction!=='off');
+  if(hydroBowls&&byId('keepContacts').checked&&reduced)continue;
+  if(score>=goal)choices.push({key,flags,rows,score,reduced,dt:rows[0].dt_ms});
+ }
+ const best=choices.sort((a,b)=>a.dt-b.dt||a.reduced-b.reduced||b.score-a.score)[0];
+ byId('inspect').hidden=byId('suggested').hidden=!best;
+ byId('suggested').textContent='';
+ if(!best){byId('choice').textContent='没有符合全部要求的完整复测组。';return}
+ const {key,flags,rows,dt}=best;
+ const worst=(k,fn=Math.min)=>fn(...rows.map(r=>r[k]));
+ byId('choice').textContent=rows.length+' 次全部通过　·　'+(best.reduced?'自适应归约':'原生接触')+'　·　物理步长 '+fmt(dt)+' ms　·　最低完整 RTF '+fmt(worst('rtf'))+'×　·　最慢 1 秒 '+fmt(worst('slowest_second_rtf'))+'×　·　最高 P95 '+fmt(worst('p95_period_ms',Math.max),2)+' ms';
+ if(hydroBowls){
+  const repeats=rows.filter(r=>r.trial.startsWith('stress')).length;
+  byId('choice').textContent+=repeats?' · 含敏感摆位复测 '+repeats+' 次':' · 未做敏感摆位复测';
+ }
+ byId('suggested').textContent='python realtime.py demo_'+key+' '+task+' --mode '+mode+' '+flags;
+ byId('inspect').onclick=()=>{byId('series').value=key;byId('series').onchange()};
+}
+function layouts(){
+ const ids=[...new Set(runs.filter(r=>r.task===task&&r.mode===mode).map(r=>r.seed))].sort((a,b)=>a-b);
+ byId('layout').innerHTML='<option value="0">全部</option>'+ids.map(i=>'<option>'+i+'</option>').join('');
+}
+function timeline(r){
+ const chart=byId('chart').value, lag=chart.startsWith('lag');
+ const v=r&&curves[[r.trial,r.task,r.mode,r.seed].join('/')]?.[chart];
+ byId('caption').textContent=lag?'横轴为仿真秒数，每点显示 20 个控制周期内的最大累计延迟（ms）。按实测耗时回算，提前完成等待，超时后继续追赶。未计周期间隔。':'横轴为仿真秒数，每点汇总 20 个控制周期。绿色带为 0.8–1.0×，细竖线分隔搬运或旋拧轮次。移动指针查看局部速度。';
+ if(!v){byId('plot').textContent='此试验没有逐周期记录。';byId('at').textContent='';return}
+ curvePlot(byId('plot'),byId('at'),r.trial,r.sim_s,v,lag);
+}
+function curvePlot(plot,at,label,duration,v,lag){
+ const left=lag?68:42,width=952-left;
+ const top=lag?Math.max(1,Math.ceil(Math.max(...v))):Math.max(1.2,Math.ceil(Math.max(...v)*5)/5);
+ const x=s=>left+width*s/duration, y=n=>144-131*n/top;
+ const marker=(s,name)=>'<text x="'+x(s)+'" y="163" text-anchor="middle">'+name+'</text>';
+ let html=lag?'':'<rect x="42" y="'+y(1)+'" width="910" height="'+(y(.8)-y(1))+'" fill="#d8f1e6"/>';
+ for(const n of [0,lag?top/2:.8,top])html+='<path d="M'+left+' '+y(n)+'h'+width+'" stroke="#d6e2e9"/><text x="'+(left-7)+'" y="'+(y(n)+4)+'" text-anchor="end">'+n+(lag?'':'×')+'</text>';
+ const start=task==='l2'?2.4:0;
+ for(let s=start;s<duration-.01;s+=task==='bowls'?6:1.6)html+='<path d="M'+x(s)+' 13V144" stroke="#ccdae0" stroke-dasharray="4 5"/>';
+ for(const s of [0,5,10,15,20,duration])html+=marker(s,s);
+ const line=v.map((n,i)=>x((i+.5)/10)+','+y(n)).join(' ');
+ plot.innerHTML='<svg viewBox="0 0 986 172" role="img" aria-label="每 0.1 秒的'+(lag?'最大累计延迟，毫秒':'仿真实时倍数')+'">'+html+
+   '<polyline points="'+line+'" fill="none" stroke="#087774" stroke-width="2"/><circle r="4" fill="#123950"/></svg>';
+ const svg=plot.firstElementChild;
+ function focus(i){
+  const dot=svg.lastElementChild;
+  dot.setAttribute('cx',x((i+.5)/10));dot.setAttribute('cy',y(v[i]));
+  at.textContent=label+'　·　'+fmt(i/10,1)+'–'+fmt((i+1)/10,1)+' s　·　'+fmt(v[i])+(lag?' ms':'×');
+ }
+ svg.onpointermove=e=>{
+  const a=svg.getBoundingClientRect();
+  focus(Math.min(v.length-1,Math.max(0,Math.floor(((e.clientX-a.left)*986/a.width-left)*v.length/width))));
+ };
+ focus(v.indexOf(lag?Math.max(...v):Math.min(...v)));
+}
+function accuracy(rows,metric){
+ const position=metric==='accuracy';
+ const key=position?(task==='bowls'?'carry_rms_mm':'nut_rms_mm'):metric;
+ const label=position?{bowls:'搬运碗心',l1:'螺母轴向',l2:'螺母中心'}[task]:
+  metric==='depth_max_mm'?(task==='bowls'?'碗间':'螺纹间')+'穿透峰值':'手部与工件穿透峰值';
+ const points=rows.filter(r=>r[key]!=null&&r.passed).sort((a,b)=>Number(a===selected)-Number(b===selected));
+ const meaning=position?'相对同几何、同摆位基线的 RMS 差（mm）。':'（mm）。每 5 ms 在源网格上双向检查顶点，水弹性模型允许受压重叠。';
+ byId('caption').textContent='横轴为完整循环 RTF，纵轴为'+label+meaning+'只标出有数据且通过的试验。橙色表示已知并发，深蓝为选中项。点击点查看参数。';
+ byId('at').textContent='';
+ if(!points.length){byId('plot').textContent='此筛选条件下没有可用数据。';return}
+ const xmax=Math.max(1.2,Math.ceil(Math.max(...points.map(r=>r.rtf))*5)/5);
+ const ymax=Math.max(.01,Math.max(...points.map(r=>r[key])))*1.1;
+ const x=n=>60+885*n/xmax,y=n=>166-145*n/ymax;
+ let html='<rect x="'+x(.8)+'" y="21" width="'+(x(1)-x(.8))+'" height="145" fill="#d8f1e6"/>';
+ for(const s of [0,.5,1])html+='<path d="M60 '+y(s*ymax)+'h885" stroke="#d6e2e9"/><text x="51" y="'+(y(s*ymax)+4)+'" text-anchor="end">'+fmt(s*ymax,3)+'</text>';
+ for(const s of [0,.4,.8,1,xmax])html+='<text y="186" x="'+x(s)+'" text-anchor="middle">'+s+'×</text>';
+ const describe=r=>r.trial+' · 种子 '+r.seed+'　'+fmt(r.rtf)+'×　'+label+' '+fmt(r[key])+' mm';
+ points.forEach(r=>{html+='<circle role="button" tabindex="0" aria-label="'+text(describe(r)).replaceAll('"','&quot;')+'" cx="'+x(r.rtf)+'" cy="'+y(r[key])+'" r="'+(r===selected?7:5)+'" fill="'+(r===selected?'#123950':r.shared_gpu?'#ce7737':'#098079')+'"/>'});
+ byId('plot').innerHTML='<svg viewBox="0 0 986 196" role="group" aria-label="实时倍数与'+label+'">'+html+'</svg>';
+ byId('plot').querySelectorAll('circle').forEach((pt,i)=>{
+  pt.onpointerenter=pt.onfocus=()=>byId('at').textContent=describe(points[i]);
+  pt.onclick=()=>{selected=points[i];historyTable()};
+  pt.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pt.onclick()}};
+ });
+ if(points.includes(selected))byId('at').textContent=describe(selected);
+}
+function historyTable(){
+ byId('title').textContent=nameOf[task]+'　/　'+nameOf[mode];
+ const seed=+byId('layout').value;
+ const rows=runs.filter(r=>r.task===task&&r.mode===mode&&(!seed||seed===r.seed)&&(!byId('fixed').checked||(r.substeps===10&&!r.fine_release))&&(!byId('quiet').checked||!r.shared_gpu));
+ const rank=r=>featured(r)?2:Number(!!r.preset);
+ rows.sort((x,y)=>rank(y)-rank(x)||y.passed-x.passed||y.rtf-x.rtf);
+ if(!rows.includes(selected)){
+  const main=sets.find(s=>s.t===task&&s.m===mode).items.filter(r=>rows.includes(r)).sort((a,b)=>a.rtf-b.rtf);
+  selected=main[Math.floor(main.length/2)]||rows[0];
+ }
+ const bowls=task==='bowls';
+ const fields=['试验','种子','步长 ms','RTF','P95 ms','P99 ms','超 5 ms','接触/步','迭代/步',...(bowls?['偏心 mm','漂移 mm','搬运 RMS mm']:['转数','进给 mm','导程 mm']),'并发','验收'];
+ byId('fields').innerHTML=fields.map(v=>'<th>'+v+'</th>').join('');
+ byId('history').innerHTML='';
+ for(const r of rows){
+  const tr=document.createElement('tr');if(r===selected)tr.className='active';
+  const quality=bowls?[r.max_offset_mm,r.drift_mm,r.carry_rms_mm]:[r.turns,r.feed_mm,r.pitch_mm];
+  const vals=['<button>'+text(r.trial)+'</button>',r.seed,stepLabel(r),fmt(r.rtf),fmt(r.p95_period_ms,2),fmt(r.p99_period_ms,2),r.over_5ms_pct==null?'–':fmt(r.over_5ms_pct,1)+'%',fmt(r.contacts,1),fmt(r.iterations,2),...quality.map(x=>fmt(x)),r.monitor_samples?r.multi_context_samples+'/'+r.monitor_samples:r.shared_gpu?'并发':'–',r.passed?'<b class="ok">通过</b>':'<b class="bad">失败</b>'];
+  tr.innerHTML=vals.map(v=>'<td>'+v+'</td>').join('');
+  tr.querySelector('button').onclick=()=>{selected=r;historyTable()};byId('history').appendChild(tr);
+ }
+ const r=selected;
+ const chart=byId('chart').value;
+ if(['accuracy','depth_max_mm','grip_max_mm'].includes(chart))accuracy(rows,chart);else timeline(r);
+ byId('command').textContent=r?.command||'无匹配试验';
+ byId('detail').innerHTML=r?[[text(r.trial)+' · 完整循环',fmt(r.rtf)+'×'],['墙钟时间 / 秒',fmt(r.wall_s,2)],['每物理步 / μs',fmt(r.loop_us,0)],['GPU 物理 RTF',fmt(r.gpu_rtf)+'×']].map(([k,v])=>'<div><p>'+k+'</p><b>'+v+'</b></div>').join(''):'';
+ let note='';
+ if(r){
+  note=bowls?'完成 '+r.transfers+' / 4 次搬运。':'松手 '+r.release_count+' / 14 次。';
+  note+=bowlFailure(r);
+  if(task==='l2')note+='螺纹支撑 '+r.supported_releases+' 次，最终偏心 '+fmt(r.final_error_mm)+' mm。';
+  if(r.reference)note+='与 '+r.reference+' 对照，'+(bowls?
+   '全程碗心 RMS 差 '+fmt(r.xyz_rms_mm)+' mm，搬运碗轴 RMS 夹角 '+fmt(r.carry_tilt_rms_deg)+'°，全程完整姿态 RMS 差 '+fmt(r.attitude_rms_deg)+'°。':
+   '螺母'+(task==='l1'?'轴向':'中心')+'位置 RMS 差 '+fmt(r.nut_rms_mm)+' mm，转角 RMS 差 '+fmt(r.yaw_rms_deg)+'°。');
+  note+='接触峰值 '+r.peak_used+'，约束行峰值 '+r.peak_rows+'。';
+  if(r.depth_max_mm!=null)note+='原始 OBJ '+(bowls?'碗间':'螺纹间')+'顶点穿透峰值 '+fmt(r.depth_max_mm)+' mm，P95 '+fmt(r.depth_p95_mm)+' mm，按 200 Hz 位姿采样。';
+  if(r.grip_max_mm!=null)note+='手与'+(bowls?'碗':'螺母')+'的网格重叠峰值 '+fmt(r.grip_max_mm)+' mm'+(r.peak_link?'（'+r.peak_link+'）':'')+'。';
+  if(r.table_max_mm!=null)note+='物体顶点低于桌面最多 '+fmt(r.table_max_mm,4)+' mm。';
+  if(r.slowest_second_rtf!=null)note+='最慢的连续 1 秒从 '+fmt(r.slowest_second_start_s)+' s 开始，RTF 为 '+fmt(r.slowest_second_rtf)+'×。';
+  if(r.peak_period_ms!=null)note+='最慢单周期从 '+fmt(r.peak_period_start_s)+' s 开始，耗时 '+fmt(r.peak_period_ms,2)+' ms，其中 GPU 图 '+fmt(r.gpu_at_peak_ms,2)+' ms。';
+  if(r.peak_lag_08_ms!=null)note+='按控制周期耗时回算，提前完成时等待，超时后追赶，0.8× 和 1× 的最大累计延迟分别为 '+fmt(r.peak_lag_08_ms,2)+' 和 '+fmt(r.peak_lag_10_ms,2)+' ms。';
+  if(r.late_ticks!=null)note+='耗时超过 6.25 ms 的周期有 '+r.late_ticks+' / '+Math.round(r.sim_s*200)+' 个，其中 GPU 图超时 '+r.late_gpu_ticks+' 个。';
+  if(r.per_step_speedup)note+='与相同几何的成功基线相比，单步提速 '+fmt(r.per_step_speedup,2)+'×。';
+  if(r.mode==='convex')note+='碰撞几何为'+(r.rings?'碗体环形分段凸包':r.swept?'螺旋分段凸包':'原始 CoACD')+'。';
+  if(r.fine_release){
+   note+=r.fine_release==='motion'?'碗下降或手在低位抓碗时细分步长。':'每轮最后 0.8 秒将步长减半。';
+   note+='共 '+fmt(r.fine_pct,1)+'% 的控制周期采用细步长，控制频率保持 200 Hz。';
+  }
+  if(['baked','ordered'].includes(r.refine))note+='此试验的体素筛选与原生 GPU 候选存在差异。';
+  if(r.branches)note+='并行消去手指和手臂，使用 '+r.branches+' 个线程。';
+  if(r.fold_iterations)note+='合并迭代中的梯度计算、停止检查与方向求解。';
+  if(r.bake_jacobian)note+='按刚体对预计算约束雅可比矩阵的非零列。';
+  if(r.early_implicit)note+='每步用当前惯量提前计算隐式积分矩阵。';
+  if(r.parallel_export)note+='同一组的多个水弹性接触点并行输出，保留原归约规则。';
+  if(r.trial==='stressPipe5'&&r.seed===200)note+='首次启动发生 CUDA 719，未写出完整轨迹，此处为同参数复测。';
+  if(r.pipeline_dynamics)note+='在导出状态时并行计算下一子步的自由动力学。';
+  if(r.contact_terms)note+='每个接触组一次计算广义约束力和海森矩阵贡献。';
+  if(r.cone_threads)note+='每线程处理一个椭圆接触组或一行标量约束，线搜索使用 '+r.cone_threads+' 个线程。';
+  if(r.cache_patches)note+='缓存等压面候选区域，逐步检查相对位姿并重算接触。';
+  if(r.reduction==='adaptive')note+='使用自适应归约，每个物理步平均保留 '+fmt(r.contacts,1)+' 个接触点。';
+  if(r.neural==='gate')note+='网络在原生和解析残差初值之间选择。';
+  if(r.neural==='base')note+='由网络预测初值，继续迭代求解。';
+  if(r.alternate_warm)note+='低速碗使用上一步加速度的相反数作为初值。';
+  if(r.refresh>1)note+='此组每 '+r.refresh+' 步才更新一次碰撞。';
+  if(r.solver_tolerance>1.01e-6)note+='此组放宽了求解容差。';
+  if(r.contended_rtf)note+='同配置早先受 GPU 并发影响的 RTF 为 '+r.contended_rtf.map(x=>fmt(x)+'×').join('、')+'。';
+  if(r.shared_gpu)note+='本次有其他 GPU 计算进程，计时仅供参考。';
+ }
+ byId('quality').textContent=note;
+}
+function directions(){
+ if(!byId('pair').value)return;
+ const choices={
+  io10:[['io10','原生热启动'],['ar10','自适应归约'],['res10','解析残差'],['nn10','神经热启动'],['gate10','选择网络'],['arr10','自适应归约 + 解析残差']],
+  tunedNative:[['tunedNative','原生热启动'],['tunedReduce','自适应归约'],['tunedResidual','解析残差'],['tunedDirect','神经热启动'],['tunedGate','选择网络'],['tunedBoth','自适应归约 + 解析残差']],
+  paired4:[['paired4','自适应归约'],['res4','归约 + 解析残差'],['nn4','归约 + 神经热启动'],['gate4','归约 + 选择网络']],
+  native10:[['native10','并行执行 + 解析残差']],
+  native4:[['native4','并行执行 + 归约 + 选择网络']],
+  strict1:[['strict1','原步长预设 + 解析残差']],
+  latency1:[['latency1','低延迟预设 + 归约 + 选择网络']]
+ };
+ const key=byId('pair').value, ids=rounds[key]||[key], id=ids[0], content=[];
+ let group=choices[id];
+ if(key.startsWith('tree')){
+  group=[[id,'32 分块 Cholesky'],[id.replace('pairStrict','branch').replace('pair','branch'),'并行消去手指和手臂']];
+ }
+ if(id.startsWith('boost')){
+  const prefix=id.replace('Native',''),round=prefix.at(-1);
+  group=choices.tunedNative.map(([k,v])=>[k.replace('tuned',prefix),v]);
+  group.push(['quiet'+round,'解析残差 + 低速碗反向初值'],['quietReduce'+round,'自适应归约 + 解析残差 + 低速碗反向初值']);
+ }
+ if(key==='bakeInit')group=[['bakeRaw1','原生初值'],['bakeRed1','自适应归约'],['bakeNet1','直接神经初值'],['bakeGate1','选择网络'],['bakeRes1','解析残差'],['baked1','低速反向初值'],['bakeMix1','自适应归约 + 低速反向初值']];
+ if(key==='bakeAblation')group=[['bakeRef1','合并迭代对照'],['bakeOut1','只加并行接触输出'],['bakeEarly1','只提前计算隐式积分矩阵'],['bakeJac1','只预计算雅可比矩阵列']];
+ if(key==='flashBake10'||key==='flashBake4')group=[[id,key==='flashBake10'?'预计算 + 低速反向初值':'预计算 + 归约与选择网络']];
+ if(key==='proof')group=choices.tunedNative.map(([k,v])=>[k.replace('tuned','proof3'),v]);
+ if(key==='flashAgain10'||id.startsWith('strict'))group=[[id,choices.strict1[0][1]]];
+ if(key==='flashAgain4'||id.startsWith('fastset'))group=[[id,choices.latency1[0][1]]];
+ function add(rows,label,base=false){
+  if(!rows.length)return;
+  const mid=k=>med(rows.map(r=>r[k]).filter(v=>v!=null)),sum=k=>rows.reduce((v,r)=>v+(r[k]||0),0);
+  const count=sum('monitor_samples'),share=count?sum('multi_context_samples')+'/'+count:rows.some(r=>r.shared_gpu)?'有':'–';
+  const ok=rows.filter(r=>r.passed).length;
+  const cells=[label,fmt(mid('rtf')),fmt(mid('p95_period_ms'),2),fmt(mid('contacts'),1),fmt(mid('iterations'),2),fmt(base?0:mid('matched_carry_rms_mm')),mid('learned_fraction')==null?'–':fmt(100*mid('learned_fraction'),1)+'%',share,'<b class="'+(ok===rows.length?'ok':'bad')+'">'+ok+'/'+rows.length+'</b>'];
+  content.push('<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>');
+ }
+ for(const [tag,label] of group){
+  const tags=key==='proof'?[3,4,5].map(n=>tag.replace('3',n)):key==='median'||key.startsWith('tree')||key.startsWith('bake')?[1,2,3].map(n=>tag.replace('1',n)):tag===id?ids:[tag];
+  add(controls.filter(r=>tags.includes(r.trial)),label,tag===id);
+ }
+ add(flash.filter(r=>ids.includes(r.control)&&+r.seed===3),'首行方案 + FlashNeRD');
+ byId('pairs').innerHTML=content.join('')||'<tr><td colspan="9">尚无这组对照。</td></tr>';
+}
+const stations=__STATIONS__,sampleSeed=byId('sampleSeed');
+for(const k of Object.keys(stations))sampleSeed.add(new Option('摆位 '+k,k));
+if(stations[200])sampleSeed.value='200';
+function showSamples(){
+ const k=sampleSeed.value;if(!k)return;
+ byId('holdouts').hidden=false;
+ const circles=stations[k].map(([x,y],i)=>'<circle cx="'+(500-y*1000)+'" cy="'+(700-x*1000)+'" r="69" fill="'+(i?'#ecf4fe':'#bde9dc')+'" stroke="'+(i?'#738ea8':'#007c76')+'" stroke-width="4"/><text x="'+(500-y*1000)+'" y="'+(720-x*1000)+'" font-size="56" text-anchor="middle" fill="#183446">'+(i||'底')+'</text>');
+ byId('desk').innerHTML='<svg viewBox="-5 -5 1010 570" role="img" aria-label="初始桌面俯视图"><rect width="1000" height="560" rx="24" fill="#faf4e9" stroke="#cbb79a" stroke-width="6"/>'+circles.join('')+'</svg>';
+ const list=runs.filter(r=>r.task==='bowls'&&r.seed===+k);
+ byId('samples').innerHTML='';
+ function add(r,label){
+  if(!r)return;
+  const offsets=[6,12,18,24].map(s=>r['bottom_'+s+'s_mm']).filter(z=>z!=null).map(z=>Math.abs(z-37.7));
+  const height=offsets.length===4?Math.max(...offsets):null;
+  const cells=[label,stepLabel(r),fmt(r.rtf),fmt(r.p95_period_ms,2),fmt(r.carry_rms_mm),fmt(r.carry_tilt_rms_deg),fmt(r.xyz_rms_mm),fmt(r.tilt_rms_deg),fmt(r.attitude_rms_deg),fmt(r.drift_mm),fmt(height),fmt(r.stack_touch_12s,0),fmt(r.base_rise_12s_mm),fmt(r.bottom_tilt_12s_deg),fmt(r.bottom_low_12s_mm,4),r.passed?'<b class="ok">通过</b>':'<b class="bad">未通过</b>'];
+  byId('samples').insertAdjacentHTML('beforeend','<tr>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>');
+ }
+ if(+k>=301&&+k<=316){
+  add(list.find(r=>r.trial==='ref'&&r.mode==='hydro'),'水弹性 · 参考轨迹');
+  add(list.find(r=>r.trial==='shape'&&r.mode==='convex'),'Convex · 补测参考轨迹');
+ }
+ for(const m of modes){
+  add(list.find(r=>r.trial==='repeat1'&&r.mode===m),nameOf[m]+' · 原生复跑');
+  add(list.find(r=>r.trial==='bakedCheck'&&r.mode===m),nameOf[m]+' · 求解器预计算');
+ }
+ for(const [t,title] of Object.entries({hold:'水弹性 · 分场景预设',holdNative:'水弹性 · 原生初值',holdReduce:'水弹性 · 自适应归约',holdDirect:'水弹性 · 网络直接预测',holdGate:'水弹性 · 选择网络',holdResidual:'水弹性 · 解析残差',fixedCheck:'水弹性 · 归约和残差',branchCheck:'水弹性 · 分组、归约与残差',coneCheck:'水弹性 · 逐接触线搜索与归约',coneQuietCheck:'水弹性 · 原步长',termsCheck:'水弹性 · 原步长合并接触计算',foldCheck:'水弹性 · 再合并迭代',motionCheck:'水弹性 · 按运动细分',fast:'水弹性 · 低延迟',holdS:'SDF · 分场景预设',holdC9:'Convex · 分场景预设'})){
+  add(list.find(r=>r.trial===t&&(!title.startsWith('水弹性')||r.mode==='hydro')),title);
+ }
+ for(const [m,name] of [['sdf','SDF'],['convex','Convex']]){
+  add(list.find(r=>r.trial==='termsCheck'&&r.mode===m),name+' · 原步长合并接触计算');
+  add(list.find(r=>r.trial==='fast'&&r.mode===m),name+' · 低延迟');
+ }
+ add(list.find(r=>r.trial==='fixedRtCheck'),'Convex · 原步长合并接触计算');
+ add(list.find(r=>r.trial==='convexRepeatCheck'),'Convex · 求解器预计算');
+ add(list.find(r=>r.trial==='patchCheck'),'水弹性 · 预计算与区域缓存');
+ add(list.find(r=>r.trial==='pipelineBaseCheck'),'水弹性 · 区域缓存（提前启动对照）');
+ add(list.find(r=>r.trial==='pipelineCheck'),'水弹性 · 缓存与提前启动');
+ add(list.find(r=>r.trial==='patchMixPipeCheck'),'水弹性 · 缓存、提前启动与归约');
+ add(list.find(r=>r.trial==='patchMixCheck'),'水弹性 · 区域缓存与归约');
+ add(list.find(r=>r.trial==='patchNineCheck'),'水弹性 · 9 子步与缓存');
+ add(list.find(r=>r.trial==='patchEightCheck'),'水弹性 · 8 子步与缓存');
+ add(list.find(r=>r.trial==='patchSixCheck'),'水弹性 · 6 子步、缓存与提前启动');
+ add(list.find(r=>r.trial==='motionFoldCheck'),'水弹性 · 运动细分与合并迭代');
+ add(flash.find(r=>r.control==='bakedCheck'&&+r.seed===+k),'水弹性 · 预计算 + FlashNeRD');
+ add(flash.find(r=>r.control==='holdResidual'&&+r.seed===+k),'水弹性 · 残差 + FlashNeRD');
+ add(flash.find(r=>r.control==='fast'&&+r.seed===+k),'水弹性 · 低延迟 + FlashNeRD');
+ for(const r of list.filter(r=>r.trial.startsWith('confirm'))){
+  const n=r.trial.match(/r([0-9]+)Residual/)[1];
+  add(r,'水弹性 · 解析补测 '+n);
+  add(flash.find(x=>x.control===r.trial),'水弹性 · FlashNeRD 补测 '+n);
+ }
+}
+for(const m of modes){
+ const groups=[['repeat1','原生复跑'],['termsCheck','原步长合并'],['bakedCheck','求解器预计算'],['foldCheck','再合并迭代'],['motionFoldCheck','运动细分与合并迭代'],[{convex:'holdC9',sdf:'holdS',hydro:'hold'}[m],'分场景预设'],['fast','低延迟']];
+ if(m==='hydro')groups.push(['patchCheck','预计算与区域缓存'],['pipelineBaseCheck','区域缓存（提前启动对照）'],['pipelineCheck','缓存与提前启动'],['patchMixCheck','区域缓存与归约'],['patchMixPipeCheck','缓存、提前启动与归约'],['patchNineCheck','9 子步与缓存'],['patchEightCheck','8 子步与缓存'],['patchSixCheck','6 子步、缓存与提前启动'],['ref','参考轨迹',true],['bakedCheck','求解器预计算',true],['patchCheck','预计算与区域缓存',true],['pipelineBaseCheck','区域缓存（提前启动对照）',true],['pipelineCheck','缓存与提前启动',true],['patchMixCheck','区域缓存与归约',true],['patchMixPipeCheck','缓存、提前启动与归约',true],['patchNineCheck','9 子步与缓存',true],['patchEightCheck','8 子步与缓存',true],['patchSixCheck','6 子步、缓存与提前启动',true],['hold','分场景预设',true],['fast','低延迟',true]);
+ if(m==='convex')groups.push(['shape','补测参考轨迹',true],['repeat1','补测原生复跑',true],['fixedRtCheck','原步长合并接触计算',true],['convexRepeatCheck','求解器预计算',true]);
+ for(const [trial,label,extra] of groups){
+  const data=runs.filter(r=>r.task==='bowls'&&r.mode===m&&r.trial===trial&&(extra?r.seed>=301&&r.seed<=316:r.seed>=200&&r.seed<=207));
+  if(!data.length)continue;
+  byId('oosReport').hidden=false;
+  const times=data.map(x=>x.rtf);
+  function maxError(key){
+   const values=data.map(r=>r[key]).filter(n=>n!=null);
+   return values.length?fmt(Math.max(...values)):'–';
+  }
+  const cells=[nameOf[m],label,data.filter(x=>x.passed).length+'/'+data.length,data.filter(x=>x.passed&&x.rtf>=.8).length,
+    fmt(med(times)),fmt(Math.min(...times))+'–'+fmt(Math.max(...times)),fmt(Math.min(...data.map(x=>x.slowest_second_rtf))),
+    fmt(med(data.map(x=>x.p95_period_ms)),2),maxError('carry_rms_mm'),maxError('xyz_rms_mm'),maxError('attitude_rms_deg')];
+  const tr=document.createElement('tr'),bad=data.filter(x=>!x.passed);
+  tr.innerHTML=cells.map(x=>'<td>'+x+'</td>').join('')+'<td></td>';
+  for(const x of bad.length?bad:[data.find(y=>y.rtf===Math.min(...times))]){
+   const go=document.createElement('button');
+   go.textContent=x.seed+(bad.length?' 未过':' 最慢');
+   go.onclick=()=>{sampleSeed.value=x.seed;showSamples();byId('sampleBody').scrollIntoView({block:'nearest'})};
+   tr.lastChild.appendChild(go);
+  }
+  const tbody=byId(extra?'confirmations':'oos');
+  if(extra && !tbody.children.length)tbody.innerHTML='<tr><th colspan="12">独立复核 · 叠碗 · 连续摆位 301–316</th></tr>';
+  tbody.appendChild(tr);
+ }
+}
+sampleSeed.onchange=showSamples;
+showSamples();
+const probes=__PROBES__;
+const order=byId('probeOrder');
+for(const option of Array.from(order.options))if(!probes[option.value])option.remove();
+function sameState(){
+ const probe=probes[order.value];
+ if(!probe)return;
+ byId('matched').hidden=false;
+ byId('probeNote').textContent='本轮从原生轨迹抽取 '+probe.samples+' 组状态，其中 '+probe.release+' 组位于松手窗口。候选方法轮换正序和逆序，同一组共享原始接触，只有最后一次原生结果推进仿真。';
+ byId('probeRows').innerHTML='';
+ for(const [key,label] of Object.entries({native:'原生',adaptive:'自适应归约',neural:'神经初值',gate:'神经选择器',residual:'解析残差',alternating:'低速碗反向初值',repeat:'原生重复'})){
+  if(!probe[key])continue;
+  const r=probe[key], cells=[label,fmt(r.contacts,1),fmt(r.iterations),fmt(r.median_us,1),fmt(r.paired_median_ratio)+'×',fmt(r.force_rms_n,5),fmt(r.release_force_rms_n,5),r.finger_rms_nm==null?'–':fmt(r.finger_rms_nm*1000,4)];
+  byId('probeRows').insertAdjacentHTML('beforeend','<tr>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>');
+ }
+}
+order.onchange=sameState;
+sameState();
+const horizonSeed=byId('horizonSeed');
+for(const k of Object.keys(probes))if(k.startsWith('horizon'))horizonSeed.add(new Option('水弹性 · 摆位 '+probes[k].seed,k));
+for(const k of Object.keys(probes))if(k.startsWith('assembly_'))horizonSeed.add(new Option('水弹性 · 摆位 '+probes[k].seed+' · 合并接触计算',k));
+for(const k in probes)if(k.startsWith('local_bowls_')){
+ const r=probes[k],group=r.pipeline?' · 提前启动':r.patch?' · 区域缓存':r.baked?' · 求解器预计算':'';
+ const label=nameOf[r.mode]+' · 摆位 '+r.seed+group+(r.replicate?' · 复跑 '+r.replicate:'');
+ horizonSeed.add(new Option((r.reference_passed?'':'参考未通过 · ')+label,k));
+}
+const variants={keep:'分开计算',terms:'合并计算',fold:'再合并迭代',swift:'再合并迭代 · 6 子步',fold_reduce:'合并迭代 · 归约与残差',fold_both:'合并迭代 · 归约与反向初值',terms_native:'合并计算 · 原生初值',terms_residual:'合并计算 · 残差',terms_reduce:'合并计算 · 自适应归约与残差',
+  terms_balanced:'合并计算 · 6 子步',terms_fast:'合并计算 · 4 子步',
+  repeat:'原生重复',strict:'0.5 ms 初版加速',reduce:'自适应归约 + 解析残差',alternating:'低速碗反向初值',
+  branches:'关节分组 + 解析残差',branch_reduce:'关节分组 + 归约 + 残差',branch_quiet:'关节分组 + 低速反向初值',
+  cone:'分组 + 逐接触线搜索',cone_reduce:'逐接触线搜索 + 归约',cone_quiet:'逐接触线搜索 + 低速反向初值',
+  direct:'直接神经初值',gate:'选择网络',flash10:'FlashNeRD + 解析残差',flash4:'FlashNeRD + 低延迟配置',
+  loose:'容差 1e−5',loose_reduce:'容差 1e−5 + 归约',nine:'9 子步',eight:'8 子步',seven:'7 子步',recommended:'分场景预设',
+  coarse:'5 子步，原生初值',scheduled:'定时细分',motion:'按运动细分',
+  motion_reduce:'按运动细分 + 自适应归约',large:'大步长 + 解析残差',latency:'低延迟配置'};
+const bakeNames={pipeline_mix:'缓存、提前启动与归约',preset_six:'分场景预设 · 6 子步',patch_six:'6 子步、缓存与提前启动',pipeline:'缓存与提前启动',repeat_patch:'缓存复跑',patch_nine:'预计算与区域缓存 · 9 子步',patch_eight:'预计算与区域缓存 · 8 子步',patch:'预计算与区域缓存',patch_mix:'预计算、区域缓存与自适应归约',repeat:'原生重复',terms:'合并接触计算',fold:'合并迭代',jac:'合并迭代 + 预计算雅可比矩阵列',
+ early:'合并迭代 + 提前计算隐式积分矩阵',export:'合并迭代 + 并行接触输出',baked:'求解器预计算',
+ native:'预计算 · 原生初值',reduce:'预计算 · 自适应归约',residual:'预计算 · 解析残差',direct:'预计算 · 直接神经初值',gate:'预计算 · 选择网络',
+ mix:'预计算 · 归约与低速反向初值',nine:'预计算 · 9 子步',eight:'预计算 · 8 子步',fast:'预计算 · 4 子步',
+ flash10:'预计算 · FlashNeRD 10 子步',flash4:'预计算 · FlashNeRD 4 子步'};
+function tradeoffs(data){
+ const triplet=(pre,suf='')=>[1,2,3].map(n=>pre+n+suf);
+ const proof=suf=>[3,4,5].map(n=>'proof'+n+suf);
+ const extra=data.seed!==3;
+ const contact=data.mode||'hydro';
+ const baked=extra?['bakedCheck']:triplet('baked');
+ const cases=data.pipeline?{
+  baked,patch:extra?['pipelineBaseCheck']:triplet('pipelineBase'),pipeline:extra?['pipelineCheck']:triplet('pipeline'),
+  pipeline_mix:extra?['patchMixPipeCheck']:triplet('patchMixPipe'),
+  preset_six:extra?['hold']:triplet('stable'),patch_six:extra?['patchSixCheck']:triplet('patchSix')
+ }:data.patch?{
+  baked:extra?baked:triplet('patchBase'),patch:extra?['patchCheck']:triplet('patch'),
+  mix:triplet('patchMixBase'),patch_mix:extra?['patchMixCheck']:triplet('patchMix'),
+  nine:triplet('bakeNine'),eight:triplet('bakeEight'),patch_nine:extra?['patchNineCheck']:triplet('patchNine'),
+  patch_eight:extra?['patchEightCheck']:triplet('patchEight')
+ }:data.baked?{
+  terms:extra?['termsCheck']:triplet('terms'),fold:extra?['foldCheck']:triplet('bakeRef'),baked,flash10:baked,
+  jac:triplet('bakeJac'),early:triplet('bakeEarly'),export:triplet('bakeOut'),native:triplet('bakeRaw'),
+  reduce:triplet('bakeRed'),direct:triplet('bakeNet'),gate:triplet('bakeGate'),residual:triplet('bakeRes'),
+  mix:triplet('bakeMix'),eight:triplet('bakeEight'),nine:triplet('bakeNine'),fast:triplet('bakeFast'),flash4:triplet('bakeFast')
+ }:contact!=='hydro'?{
+  keep:triplet('keep'),terms:extra?['termsCheck']:triplet('terms'),fold:triplet('fold'),
+  recommended:extra?[contact==='sdf'?'holdS':'holdC9']:triplet('stable'),latency:extra?['fast']:triplet('quick')
+ }:data.terms?{
+  keep:extra?['coneQuietCheck']:triplet('termsBase'),terms:extra?['termsCheck']:triplet('terms'),
+  fold:extra?['foldCheck']:triplet('fold'),swift:triplet('swift'),fold_reduce:triplet('foldReduce'),fold_both:triplet('foldBoth'),
+  terms_native:triplet('mixNative'),terms_residual:triplet('mixCore'),terms_reduce:triplet('mixReduce'),terms_balanced:triplet('mixBalanced'),terms_fast:triplet('mixFast')
+ }:extra?{
+  direct:['holdDirect'],gate:['holdGate'],flash10:['holdResidual'],reduce:['fixedCheck'],branch_reduce:['branchCheck'],cone_quiet:['coneQuietCheck'],cone_reduce:['coneCheck'],motion:['motionCheck'],
+  recommended:['hold'],latency:['fast'],flash4:['fast']
+ }:{
+  strict:triplet('strict'),branches:triplet('branch'),branch_quiet:triplet('branchQuiet'),
+  reduce:proof('Both'),branch_reduce:triplet('branchReduce'),
+  direct:proof('Direct'),gate:proof('Gate'),flash10:proof('Residual'),
+  cone:triplet('cone'),cone_reduce:triplet('coneReduce'),cone_quiet:triplet('keep'),
+  eight:triplet('eight'),motion:triplet('motion'),motion_reduce:triplet('motionReduce'),
+  recommended:triplet('stable'),latency:triplet('quick'),flash4:proof('Quick')
+ };
+ const list=runs.filter(r=>r.task==='bowls'&&r.mode===contact&&r.seed===data.seed);
+ const risk=byId('risk'),clock=byId('clock'),speed=clock.value==='rtf',rows=[];
+ for(const [key,tags] of Object.entries(cases)){
+  const w=data[key];if(!w)continue;
+  const trials=key.startsWith('flash')?flash.filter(r=>+r.seed===data.seed&&tags.includes(r.control)):list.filter(r=>tags.includes(r.trial));
+  if(!trials.length||trials.some(r=>r[clock.value]==null))continue;
+  const error={all:w.mean_force_n.rms,release:w.mean_force_n.release_rms,finger:w.finger_rms_nm*1000,velocity:w.linear_mm_s.rms}[risk.value];
+  rows.push({label:(data.baked?bakeNames:variants)[key],ok:trials.filter(r=>r.passed).length,n:trials.length,error,value:med(trials.map(r=>r[clock.value]))});
+ }
+ const budget=speed?[.8,1]:[5,6.25],xmax=Math.max(...budget,...rows.map(r=>r.value)),emax=Math.max(...rows.map(r=>r.error));
+ const chart=byId('tradeoffs');chart.hidden=!rows.length;
+ rows.sort((a,b)=>speed?b.value-a.value:a.value-b.value);
+ chart.innerHTML='<tr><th>同一摆位</th><th colspan="2">'+clock.selectedOptions[0].text+'</th><th colspan="2">'+risk.selectedOptions[0].text+'</th><th>验收</th></tr>';
+ function bar(v,limit,time){
+  const band=time?'<i style="left:'+100*budget[0]/limit+'%;width:'+100*(budget[1]-budget[0])/limit+'%"></i>':'';
+  return '<td class="bar"><div class="track">'+band+'<b style="width:'+100*v/limit+'%"></b></div></td>';
+ }
+ for(const r of rows){
+  const cells='<td>'+r.label+'</td>'+bar(r.value,xmax,true)+'<td>'+fmt(r.value,speed?3:2)+'</td>'+bar(r.error,emax,false)+'<td>'+fmt(r.error,4)+'</td>';
+  chart.insertAdjacentHTML('beforeend','<tr>'+cells+'<td class="'+(r.n===r.ok?'ok':'bad')+'">'+r.ok+'/'+r.n+'</td></tr>');
+ }
+}
+function windowsTable(){
+ const windowData=probes[horizonSeed.value];
+ if(!windowData)return;
+ byId('windows').innerHTML='';
+ byId('horizon').hidden=false;
+ byId('windowNote').textContent='测试 '+windowData.intervals+' 个控制窗口，其中 '+windowData.release+' 个处于放碗和松手阶段。原生轨迹'+(windowData.reference_passed?'通过':'未通过')+'任务验收。';
+ tradeoffs(windowData);
+ for(const [key,label] of Object.entries(windowData.baked?bakeNames:variants)){
+  if(!windowData[key])continue;
+  const r=windowData[key],f=r.mean_force_n;
+  const dt=r.fine?fmt(r.base_dt_ms)+' / '+fmt(r.base_dt_ms/2):fmt(r.dt_ms);
+  const cells=[label,dt,r.fine?fmt(100*r.fine/windowData.intervals,1)+'%':'–',fmt(r.center_mm.rms,5),fmt(r.linear_mm_s.rms,4),fmt(r.angular_rad_s.rms,5),fmt(f.rms,4),fmt(f.release_rms,4),fmt(r.joint_rms_deg,6),r.finger_rms_nm==null?'–':fmt(1000*r.finger_rms_nm,4),fmt(f.peak,3)];
+  byId('windows').insertAdjacentHTML('beforeend','<tr>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>');
+ }
+}
+for(const el of [horizonSeed,byId('clock'),byId('risk')])el.onchange=windowsTable;
+windowsTable();
+const place=byId('placementSeed'),measure=byId('placementMetric');
+for(const k in probes)if(k.startsWith('release_')){
+ const r=probes[k],group=r.errors.patch?' · 区域缓存':r.errors.baked?' · 求解器预计算':'';
+ const label='摆位 '+r.seed+group+(r.replicate?' · 复跑 '+r.replicate:'');
+ place.add(new Option((r.reference_passed?'':'参考未通过 · ')+label,k));
+}
+function placementTable(){
+ if(!place.value)return;
+ byId('placement').hidden=false;
+ const e=probes[place.value].errors,m=measure.value;
+ const titles={repeat:'原生复跑 A',repeat2:'原生复跑 B',repeat3:'原生复跑 C',native:'加速框架 · 原生初值',
+  reduce:'自适应归约',direct:'直接神经初值',gate:'选择网络',residual:'解析残差',both:'自适应归约 + 解析残差',
+  terms:'原步长合并计算',fold:'再合并迭代',stable:'分场景预设',quick:'低延迟'};
+ if(e.baked)Object.assign(titles,bakeNames,{repeat:'原生复跑 A'});
+ const t=[5,50,250,500,750,1000],keys=Object.keys(titles).filter(k=>e[k]);
+ const last=k=>e[k][1000][m].rms,ref=keys.slice(0,3).map(last);
+ const pct=v=>100*v/Math.max(1e-12,...keys.map(last));
+ const lo=pct(Math.min(...ref)),hi=pct(Math.max(...ref));
+ const head=['配置',...t.map(x=>x+' ms'),'1 秒 RMS 对比','1 秒最大差'];
+ byId('placementRows').innerHTML='<thead><tr>'+head.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+
+ keys.map(k=>{
+  const bar='<div class="track" style="min-width:140px"><i style="left:'+lo+'%;width:'+(hi-lo)+'%"></i><b style="width:'+pct(last(k))+'%;background:'+(k.startsWith('repeat')?'#7d92a8':'#007a72')+'"></b></div>';
+  const cells=[titles[k],...t.map(x=>fmt(e[k][x][m].rms,x<500?5:3)),bar,fmt(e[k][1000][m].max)];
+  return '<tr>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+ }).join('')+'</tbody>';
+}
+place.onchange=measure.onchange=placementTable;
+placementTable();
+const controls=runs.filter(r=>r.task==='bowls'&&r.mode==='hydro'&&r.seed===3);
+const rounds={
+ bakeInit:['bakeRaw1','bakeRaw2','bakeRaw3'],bakeAblation:['bakeRef1','bakeRef2','bakeRef3'],
+ flashBake10:['baked1','baked2','baked3'],flashBake4:['bakeFast1','bakeFast2','bakeFast3'],
+ proof:['proof3Native','proof4Native','proof5Native'],flashAgain10:['proof3Residual','proof4Residual','proof5Residual'],
+ flashAgain4:['proof3Quick','proof4Quick','proof5Quick'],
+ tree10:['pairStrict1','pairStrict2','pairStrict3'],treeReduce:['pairReduce1','pairReduce2','pairReduce3'],
+ treeQuiet:['pairQuiet1','pairQuiet2','pairQuiet3'],median:['boost1Native','boost2Native','boost3Native'],flash10:['strict1','strict2','strict3'],flash4:['latency1','fastset1','fastset2']};
+for(const o of Array.from(byId('pair').options)){
+ const ready=(rounds[o.value]||[o.value]).every(k=>controls.some(r=>r.trial===k)&&(!o.value.startsWith('flash')||flash.some(r=>r.control===k&&+r.seed===3)));
+ if(!ready)o.remove();
+}
+byId('methods').hidden=!byId('pair').options.length;
+if(!byId('pair').querySelector('[value=median]')&&byId('pair').querySelector('[value=boost1Native]'))byId('pair').value='boost1Native';
+byId('pair').onchange=directions;
+directions();
+const bakedRuns=runs.filter(r=>/^baked[123]$/.test(r.trial)&&r.seed===3);
+for(const key of ['patch','pipeline','patchMix','patchNine','patchEight','patchSix','patchMixPipe'])if(!runs.some(r=>r.trial===key+'1'))byId('series').querySelector('[value='+key+']').remove();
+if(!bakedRuns.length)byId('series').querySelector('[value=baked]').remove();
+if(bakedRuns.length===27)byId('series').value='baked';
+if(runs.filter(r=>/^fixedRt[123]$/.test(r.trial)&&r.seed===3).length===27)byId('series').value='fixedRt';
+else byId('series').querySelector('[value=fixedRt]').remove();
+byId('metric').onchange=matrix;
+for(const k of ['goal','budget','include','keepContacts'])byId(k).onchange=pick;
+byId('series').onchange=()=>{selected=null;byId('fixed').checked=false;matrix();layouts();historyTable()};
+for(const k of ['layout','quiet','fixed','chart'])byId(k).onchange=historyTable;
+matrix();layouts();historyTable();
+</script>
+</html>

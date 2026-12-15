@@ -4,7 +4,7 @@ import mujoco as mj
 import numpy as np
 from scipy.spatial.transform import Rotation as R
 
-from sharpa import ACTIVE, ARM, BASE, CLOSE, CYCLE, PERIOD, PINCH, ROOT, WRIST
+from sharpa import ACTIVE, ARM, BASE, CLOSE, CYCLE, PERIOD, PINCH, ROOT, WRIST, update_bias
 
 OUT = ROOT / "results/l2"
 SOURCE = np.array([-0.05, 0.09])
@@ -19,7 +19,7 @@ def nut_pose(q):
 
 
 def ramp(t, a, b):
-    u = np.clip((t - a) / (b - a), 0.0, 1.0)
+    u = min(max((t - a) / (b - a), 0.0), 1.0)
     return u * u * (3 - 2 * u)
 
 
@@ -30,6 +30,8 @@ class Arm:
         self.d.qpos[ARM] = [-0.15, 0.1, 0.39, 0.3, -0.2, 0.4, 0.3]
         self.wrist = self.d.body(WRIST)
         self.jac = np.empty((6, m.nv))
+        self.damping = np.eye(6) * 1e-6
+        self.tau = np.array([53 / 2800, 53 / 2800, 27 / 1700, 36 / 1800, 8 / 600, 11 / 650, 6 / 460])
         self.correction = np.zeros(5)
         self.height = 0.071
         self.last = None
@@ -42,16 +44,17 @@ class Arm:
             mj.mj_comPos(self.m, d)
             mj.mj_jacBody(self.m, d, self.jac[:3], self.jac[3:], self.wrist.id)
             J = self.jac[:, ARM]
-            delta = (r * R.from_matrix(self.wrist.xmat.reshape(3, 3)).inv()).as_rotvec()
-            error = np.r_[goal - self.wrist.xpos, delta]
-            d.qpos[ARM] += J.T @ np.linalg.solve(J @ J.T + np.eye(6) * 1e-6, error)
+            # mj_kinematics already supplies a proper rotation.
+            wrist = R.from_matrix(self.wrist.xmat.reshape(3, 3), assume_valid=True)
+            delta = (r * wrist.inv()).as_rotvec()
+            error = np.concatenate((goal - self.wrist.xpos, delta))
+            d.qpos[ARM] += J.T @ np.linalg.solve(J @ J.T + self.damping, error)
         d.qpos[22:44] = PINCH + grip * CLOSE
-        mj.mj_forward(self.m, d)
+        update_bias(self.m, d)
         target = d.qpos[ACTIVE].copy()
         if self.last is not None:
             # Anticipate viscous servo lag along the trajectory.
-            tau = np.array([53 / 2800, 53 / 2800, 27 / 1700, 36 / 1800, 8 / 600, 11 / 650, 6 / 460])
-            lead = (target[:7] - self.last) * tau / PERIOD
+            lead = (target[:7] - self.last) * self.tau / PERIOD
             self.last = target[:7].copy()
             target[:7] += np.clip(lead, -0.08, 0.08)
         else:
@@ -59,7 +62,7 @@ class Arm:
         return target, d.qfrc_bias[ACTIVE].copy()
 
     def command(self, t, pose, open_hand):
-        if pose is not None:
+        if t >= 1.95:
             center, rot = nut_pose(pose)
         yaw = YAW
         if t < TRANSFER:
@@ -89,7 +92,7 @@ class Arm:
         r = R.from_euler("ZY", [yaw, 0.385])
         if t >= 1.95 and grip > 0 and not open_hand:
             normal = rot.apply([0, 0, 1])
-            delta = np.r_[-center[:2], 0.0, np.cross(normal, [0, 0, 1])[:2]]
+            delta = np.array([-center[0], -center[1], 0.0, normal[1], -normal[0]])
             self.correction += np.clip(
                 0.12 * delta, [-0.00018, -0.00018, 0.0, -0.008, -0.008], [0.00018, 0.00018, 0.0, 0.008, 0.008]
             )
@@ -98,5 +101,5 @@ class Arm:
         elif grip <= 0:
             self.correction *= 0.88
         pos += self.correction[:3]
-        r = R.from_rotvec(np.r_[self.correction[3:], 0.0]) * r
+        r = R.from_rotvec([self.correction[3], self.correction[4], 0.0]) * r
         return self.track(pos, r, -5 if open_hand else grip)

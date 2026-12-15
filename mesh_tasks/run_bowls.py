@@ -26,7 +26,7 @@ from bowl_plan import (
     planner,
     scene,
 )
-from run_sharpa import capture
+from run_sharpa import capture, make_reader, make_writer
 from sharpa import DT
 
 
@@ -95,7 +95,7 @@ def build(m, mode, initial, stations):
     return model, len(parts)
 
 
-def run(mode, cycles, opened, seed):
+def run(mode, cycles, opened, seed, *, profile=None):
     m = scene()
     stations = layout(seed)
     command = planner(m, stations, opened)
@@ -104,57 +104,52 @@ def run(mode, cycles, opened, seed):
     mx = 768
     print("built", model.body_count, model.shape_count)
     _pipe, solver, contacts, ctrl, s, _t, cap = capture(model, mode, mx)
-    data = solver.mjw_data
+    if profile:
+        profile.prepare(_pipe, solver, contacts, ctrl, s, _t)
+    read = make_reader(s, contacts, solver.mjw_data, profile)
     joint = [s.joint_q.numpy().copy()]
     body = [s.body_q.numpy().copy()]
     targets = []
     stats = []
     touch = []
     ev = [wp.Event(enable_timing=True) for _ in range(2)]
-    forces = np.zeros(model.joint_dof_count, "f")
-    setpoints = np.zeros(ctrl.joint_target_q.shape, "f")
+    write = make_writer(ctrl, profile)
+    observe = getattr(profile, "observe_bowls", None)
     last = initial
     start = time.perf_counter()
     for i in range(round((cycles * CYCLE + 0.6) / PERIOD)):
+        if profile:
+            profile.begin()
         target, gravity = command(min(i * PERIOD, cycles * CYCLE - 1e-5))
         lead = (target - last) * KD / KP / PERIOD
         last = target
-        setpoints[:57] = target + np.clip(lead, -0.06, 0.06)
-        targets.append(setpoints[:57].copy())
-        forces[:57] = gravity
-        ctrl.joint_target_q.assign(setpoints)
-        ctrl.joint_f.assign(forces)
-        wp.record_event(ev[0])
-        for _ in range(round(PERIOD / DT / 2)):
-            wp.capture_launch(cap.graph)
-        wp.record_event(ev[1])
-        joint.append(s.joint_q.numpy().copy())
-        body.append(s.body_q.numpy().copy())
+        targets.append((target + np.clip(lead, -0.06, 0.06)).astype("f"))
+        write(targets[-1], gravity)
+        if profile:
+            profile.launch(cap.graph, ev)
+        else:
+            wp.record_event(ev[0])
+            for _ in range(round(PERIOD / DT / 2)):
+                wp.capture_launch(cap.graph)
+            wp.record_event(ev[1])
+        joint_q, body_q, a, h, counts = read(i)
+        joint.append(joint_q)
+        body.append(body_q)
         ms = wp.get_event_elapsed_time(*ev)
-        c = int(contacts.rigid_contact_count.numpy()[0])
-        if c >= mx or data.overflow.numpy().any() or not np.isfinite(joint[-1]).all():
-            raise RuntimeError((i, c))
-        a, h = np.sort(
-            [arr.numpy()[:c] for arr in (contacts.rigid_contact_shape0, contacts.rigid_contact_shape1)], axis=0
-        )
         mask = (a < 52) & (h >= 53)
         touch.append(np.bincount((a[mask] // 26) * 5 + (h[mask] - 53) // parts, minlength=10).reshape(2, 5))
-        k = contacts.rigid_contact_stiffness
-        hydro = np.count_nonzero(k.numpy()[:c] > 0) if k is not None else 0
+        if observe is not None:
+            observe(body_q, touch[-1])
         stats.append(
             [
                 ms,
-                c,
-                hydro,
-                int(data.nacon.numpy()[0]),
-                int(data.nefc.numpy()[0]),
-                int(data.solver_niter.numpy()[0]),
+                *counts,
                 np.sum((a < 52) & (h == 52)),
                 np.sum((a == 52) & (h >= 53)),
                 np.sum(a >= 53),
             ]
         )
-        if (i + 1) % 60 == 0:
+        if (i + 1) % 60 == 0 and not getattr(profile, "no_progress", False):
             q = body[-1]
             print(
                 round((i + 1) * PERIOD, 3),
@@ -167,6 +162,8 @@ def run(mode, cycles, opened, seed):
                 "err",
                 np.max(abs(target - joint[-1][:57])).round(3),
             )
+        if profile:
+            profile.end()
     elapsed = time.perf_counter() - start
     stats = np.asarray(stats)
     key = mode + (f"_{seed}" if seed != DEFAULT_SEED else "") + ("_open" if opened else "")

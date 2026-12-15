@@ -1,0 +1,14 @@
+{
+  "instances": 640,
+  "bowl_accel_max_error": 1.684321856743054e-05,
+  "servo": {
+    "steps": 4200,
+    "peak_q_error_rad": 0.0033044298618220003,
+    "mean_accel_rmse_rad_s2": 9.45789831590651
+  },
+  "servo4": {
+    "steps": 1680,
+    "peak_q_error_rad": 0.008172345006633858,
+    "mean_accel_rmse_rad_s2": 19.099569591678645
+  }
+}

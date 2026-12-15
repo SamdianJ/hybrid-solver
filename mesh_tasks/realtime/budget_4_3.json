@@ -1,0 +1,58 @@
+{
+  "samples": 19560,
+  "order": [
+    "analytic",
+    "collision",
+    "ideal",
+    "proposed",
+    "analytic_only",
+    "proposed_only",
+    "repeat"
+  ],
+  "steps": 4,
+  "seed": 3,
+  "analytic": {
+    "mean_us": 261.9699975311878,
+    "p95_us": 361.82400584220886,
+    "reference_minus_us": -1.0440875614225742,
+    "paired_speed": 0.9962433332228849
+  },
+  "collision": {
+    "mean_us": 238.23833299157016,
+    "p95_us": 343.4576004743576,
+    "reference_minus_us": 22.687576978195054,
+    "paired_speed": 1.079299688603394
+  },
+  "ideal": {
+    "mean_us": 244.58062837094616,
+    "p95_us": 348.5119938850403,
+    "reference_minus_us": 16.345281598819057,
+    "paired_speed": 1.0519265621305736
+  },
+  "proposed": {
+    "mean_us": 253.40373812734714,
+    "p95_us": 351.5839874744415,
+    "reference_minus_us": 7.522171842418078,
+    "paired_speed": 1.0323034947855902
+  },
+  "analytic_only": {
+    "mean_us": 156.6833736447347,
+    "p95_us": 167.1680063009262,
+    "reference_minus_us": 104.24253632503053,
+    "paired_speed": 1.5720639392108318
+  },
+  "proposed_only": {
+    "mean_us": 144.93278190226948,
+    "p95_us": 188.4479969739914,
+    "reference_minus_us": 115.99312806749576,
+    "paired_speed": 1.7291860573706983
+  },
+  "repeat": {
+    "mean_us": 259.88182240834266,
+    "p95_us": 359.3616083264351,
+    "reference_minus_us": 1.0440875614225742,
+    "paired_speed": 1.0037851055379692
+  },
+  "passed": true,
+  "valid": true
+}

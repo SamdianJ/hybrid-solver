@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 物理步耗时 | MJWarp</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#152c40;font:15px/1.5 "Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1340px;margin:auto;padding:28px}h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:-.6px}h2{font-size:19px}
+header,.between,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.between{justify-content:space-between}
+header{margin-bottom:19px}p,small{font-size:13px;color:#566c7c}small{font-weight:600}header small{color:#116d71;letter-spacing:1.6px}
+section{background:white;border:1px solid #dbe3e9;padding:20px 24px;border-radius:14px;margin-bottom:15px}
+select,button{color:inherit;border:1px solid #ccd9df;border-radius:6px;background:white;font:inherit;cursor:pointer}
+select{padding:6px 10px;font-size:14px}.legend{gap:22px;padding:10px 0;color:#405869;font-size:14px}
+i{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:2px}
+.scroll{overflow-x:auto}.grid{display:grid;grid-template-columns:116px 112px 70px 1fr 92px 94px 78px;align-items:center;min-width:901px;gap:10px;text-align:right}
+.grid>*:nth-child(-n+3){text-align:left}.head{font-size:12px;color:#617987;padding:6px 9px}
+.row{width:100%;padding:9px;border:1px solid transparent;font-size:14px}.row:hover{background:#f3f7fa}.row[aria-pressed=true]{border-color:#85bfc7;background:#eff9f9}
+.bar{display:flex;border-radius:4px;overflow:hidden;height:26px;background:#edf1f3}
+.bar b{display:grid;place-items:center;white-space:nowrap;overflow:hidden;font:600 12px/1 system-ui;color:#fff}
+.ok{color:#067763}.fail{color:#aa4422}.line{border-top:1px solid #e0e6ea;margin:4px 0}.note{padding-top:11px}
+.detail{display:grid;grid-template-columns:1.16fr 1fr;gap:32px;margin-top:14px}table{width:100%;border-collapse:collapse}
+th,td{border-bottom:1px solid #edf1f3;font-size:14px;text-align:right;padding:5px 7px}th{color:#597182;font-size:13px;font-weight:500;background:#f5f8fa}
+th:first-child,td:first-child{text-align:left}aside p{margin:8px 0 15px}aside h2{font-size:16px}.result{font-size:20px;color:#146671;font-weight:600}
+@media(max-width:900px){.detail{grid-template-columns:1fr}main{padding:12px}section{padding:12px}.legend{gap:10px}}
+</style>
+<main>
+<header><div><small>NEWTON　/　MUJOCO WARP　　·　　G1</small><h1>单环境物理步耗时</h1></div>
+<p>RTX 5070 Ti Laptop GPU　 ·　物理步长 0.5 ms　 ·　控制频率 200 Hz</p></header>
+<section>
+<div class="between"><h2>三项任务与三种接触模型</h2><select id="scale" aria-label="时间口径">
+<option>GPU 耗时占比</option><option>GPU 分项耗时估算（μs）</option><option>完整循环耗时占比</option></select></div>
+<div id="legend" class="legend"></div>
+<div class="scroll"><div class="grid head"><span>任务</span><span>接触</span><span>验收</span><span>点击任一行查看阶段明细</span><span>GPU μs/步</span><span>循环 μs/步</span><span>循环 RTF</span></div>
+<div id="bars"></div></div>
+<p class="note">GPU 计时取未插桩周期，分项比例取轮换采样。绝对分项按比例折算。未通过的任务仍计入全程，掉件或卡滞会改变接触负载。</p>
+</section>
+<section>
+<div class="between"><h2 id="focus"></h2><select id="phase" aria-label="动作阶段"></select></div>
+<div class="detail">
+<div><table><thead><tr><th>GPU 阶段</th><th>采样均值 μs</th><th>P95 μs</th><th>占比</th></tr></thead><tbody id="stages"></tbody></table>
+<p class="note">均值、P95 和占比来自单步样本。样本总和与未插桩周期均值可能略有差异。</p></div>
+<aside><h2>控制周期内的开销</h2><div id="loop"></div><h2>假设单个模块提速</h2>
+<select id="module" aria-label="优化模块"></select> <select id="gain" aria-label="模块加速倍数"><option>2</option><option>3</option><option>5</option><option>10</option></select> 倍
+<div id="estimate"></div>
+<p>仅调整所选模块的耗时，假设其他开销和物理结果不变。估算不含模型推理、数据搬运等新增成本。</p>
+<h2>统计口径</h2><p>排除前 150 ms 仿真时间。每三个控制周期抽取一对相邻物理步，轮换覆盖十步。接触数与迭代数取控制周期末步。阶段按计划动作时间划分，验收按整条轨迹计算。</p>
+<p>RTF 为仿真时间与真实用时之比。循环用时包括控制、GPU、同步、读回和统计，排除初始化、保存和渲染。</p></aside>
+</div></section></main>
+<script>
+const {summary,stages}=/*PROFILE_DATA*/null;
+const names={sharpa:'原位旋拧',l2:'取料装配',table_bowls:'双手叠碗',convex:'Convex',sdf:'SDF',hydro:'Hydroelastic'};
+const groups=['collision','bridge','forward','constraint','solver','integration'],titles=['碰撞检测','接口与状态','前向动力学','约束构建','约束求解','积分'];
+const colors=['#087d82','#526678','#326eb5','#a5681f','#7652ba','#ae476f'];
+const phases={all:'完整任务',turn:'旋入段',release_return:'释放与回位',pickup_transfer:'取料与搬运',first_drive:'首轮旋入（2.73–3.39 s）',first_turn:'首个旋拧周期',later_cycles:'后续旋拧周期',reach:'伸手与下探',grip_lift:'夹持与抬升',carry:'空中搬运',place:'放碗与撤手',settle:'末段静置'};
+const labels={broad:'包围盒与粗筛',narrow:'窄阶段与接触处理',gjk_mpr:'GJK / MPR',mpr:'MPR',gjk:'GJK',manifold:'接触流形',hydro:'水弹性体素筛选',surface:'水弹性接触生成',reduce:'水弹性归约与导出',input:'控制与状态输入',convert:'接触转换',output:'状态写回',position:'运动学与惯量',constraint:'约束构建',dynamics:'速度、驱动与加速度',solve_init:'求解器初始化',iterations:'迭代与收尾',integrate:'隐式积分'};
+const $=id=>document.getElementById(id), fmt=(x,d=1)=>Number(x).toFixed(d);
+const all=summary.filter(x=>x.phase==='all');
+let index=all.findIndex(x=>x.task==='table_bowls'&&x.mode==='hydro');
+function overview(){
+ const mode=$('scale').selectedIndex,host=mode===2;
+ const legend=host?['控制与上传','GPU 物理','同步、读回与统计等']:titles;
+ const color=host?['#4576b5','#087d82','#687982']:colors;
+ $('legend').innerHTML=legend.map((t,j)=>'<span><i style="background:'+color[j]+'"></i>'+t+'</span>').join('');
+ const max=Math.max(...all.map(x=>x.gpu_us));
+ $('bars').innerHTML=all.map((s,i)=>{
+ const val=host?[s.control_us,s.gpu_us,s.other_us].map(v=>v/s.loop_us*100):groups.map(g=>s[g+'_pct']);
+ const bars=val.map((v,j)=>{
+ const w=mode===1?v*s.gpu_us/max:v,txt=mode===1?fmt(v*s.gpu_us/100,0)+' μs':fmt(v)+'%';
+ return '<b style="width:'+w+'%;background:'+color[j]+'" title="'+legend[j]+' '+txt+'">'+(w>=11?txt:'')+'</b>'}).join('');
+ return (i&&i%3===0?'<div class="line"></div>':'')+'<button class="grid row" aria-pressed="'+(index===i)+'" onclick="selectRow('+i+')"><strong>'+names[s.task]+'</strong><span>'+names[s.mode]+'</span>'+(s.passed?'<span class="ok">通过</span>':'<span class="fail">未通过</span>')+'<span class="bar">'+bars+'</span><span>'+fmt(s.gpu_us)+'</span><span>'+fmt(s.loop_us)+'</span><strong>'+fmt(s.loop_rtf,3)+'×</strong></button>'}).join('');
+}
+function selectRow(i){
+ index=i; const s=all[index];
+ $('focus').textContent=names[s.task]+'　/　'+names[s.mode];
+ $('phase').innerHTML=summary.filter(r=>r.task===s.task&&r.mode===s.mode).map(r=>'<option value="'+r.phase+'">'+phases[r.phase]+'</option>').join('');
+ overview(); detail();
+}
+function detail(){
+ const matches=r=>r.task===all[index].task&&r.mode===all[index].mode&&r.phase===$('phase').value;
+ const s=summary.find(matches),parts=stages.filter(matches);
+ $('stages').innerHTML=parts.map(r=>'<tr><td>'+labels[r.stage]+'</td><td>'+fmt(r.mean_us)+'</td><td>'+fmt(r.p95_us)+'</td><td>'+fmt(r.pct)+'%</td></tr>').join('');
+ $('loop').innerHTML='<p>每步平均 '+fmt(s.loop_us)+' μs，控制与上传 '+fmt(s.control_us)+' μs，GPU '+fmt(s.gpu_us)+' μs，其余 '+fmt(s.other_us)+' μs。<br>平均接触数 '+fmt(s.contacts)+'，约束行 '+fmt(s.constraints)+'，求解迭代 '+fmt(s.iterations,2)+' 次。<br>'+s.reference_intervals+' 个未插桩周期，'+s.sampled_steps+' 个 GPU 单步样本。</p>';
+ const group=$('module').value, fraction=(group==='iterations'?parts.find(r=>r.stage==='iterations').pct:s[group+'_pct'])/100;
+ const ratio=s.loop_us/(s.loop_us-s.gpu_us*fraction*(1-1/Number($('gain').value)));
+ $('estimate').innerHTML='<p class="result">循环提速 '+fmt((ratio-1)*100)+'%　·　RTF '+fmt(s.loop_rtf*ratio,3)+'×</p>';
+}
+$('module').innerHTML=[...groups,'iterations'].map((g,i)=>'<option value="'+g+'">'+(titles[i]||'仅求解迭代与收尾')+'</option>').join('');
+$('module').value='solver'; $('scale').onchange=overview;
+for(const key of ['module','gain','phase']) $(key).onchange=detail;
+selectRow(index);
+</script></html>

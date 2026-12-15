@@ -1,6 +1,6 @@
-# G1 桌面操作物理基准
+# Hybrid Solver · G1 桌面操作物理基准
 
-三项任务共用 Newton 碰撞检测和 MJWarp GPU 动力学求解器。控制周期为 5 ms，物理步长为 0.5 ms。
+三项任务共用 Newton 碰撞检测和 MJWarp GPU 动力学求解器。控制周期为 5 ms，基线物理步长为 0.5 ms。
 
 | 任务 | 运行入口 | 初始验收记录 |
 |---|---|---|
@@ -28,8 +28,26 @@ python check_bowls.py
 
 ## 对照实验
 
-Git 标签 `baseline-v1` 对应优化前的代码、资产和 [JSON 快照](mesh_tasks/results/baseline/)。重跑会更新 `mesh_tasks/results/<任务名>/` 中的同名文件。轨迹、渲染、缓存和压缩包不纳入版本控制。
+[三项任务的实时配置与精度对照](mesh_tasks/realtime/README.md) 提供保留 0.5 ms 和全部原生接触的 `--fixed-rt`、统一预计算的 `--baked`、按场景分配步数的 `--preset` 和低延迟 `--low-latency` 配置，包含逐步溢出检查、神经模型权重和复测命令。水弹性叠碗可加 `--cache-patches`，只缓存待检查的碗间体素，每步仍重算接触。[本机实时性报告](mesh_tasks/results/rt/index.html) 可按任务、接触、步长和摆位查看整段 RTF、控制周期 P95、精度与 GPU 负载。
 
-两项螺纹任务的凸分解试验均未通过，取料装配使用较低水弹性刚度的试验也未通过。后续对比请固定任务、种子、接触参数和步长，分别记录任务验收结果、GPU 实时倍数和完整循环实时倍数。原叠碗试验存在 GPU 并发负载，测量加速比前应在相同负载条件下重测基线。
+要让仿真按 0.8× 或 1× 实际推进，在 `mesh_tasks` 中运行 `python rt_pace.py demo bowls --mode hydro --fixed-rt --target 0.8 --no-progress`，或[切换任务与倍速](mesh_tasks/realtime/PROTOCOL.md#按实际时钟运行)。报告中的“按实际时钟运行”显示每一项的按期率和累计延迟曲线。
 
-保留 Unitree G1 与 Factory 的许可文件。Sharpa、Wuji 和碗资产的外部分发许可尚未核实，当前仓库用于本地实验。
+[G1 + Wuji 水弹性叠碗](mesh_tasks/bowl_experiments/README.md) 分别测量额外接触归约和求解器热启动烘焙的速度、轨迹偏差及同状态单步误差。
+
+[九组 GPU 性能剖析](mesh_tasks/profiling/README.md) 包含模块占比、分动作计时、任务验收以及复测命令。[本机交互报告](mesh_tasks/results/profile/index.html) 可切换统计口径和估算各模块的加速收益。
+
+Git 标签 `baseline-v1` 对应优化前的代码、资产和 [JSON 快照](mesh_tasks/results/baseline/)。重跑会更新 `mesh_tasks/results/<任务名>/` 中的同名文件。原始轨迹、渲染、运行缓存和整套工程的压缩包留在实验机器上。
+
+## 离线查看与复算
+
+克隆仓库后，用浏览器直接打开 `mesh_tasks/results/rt/index.html` 或 `mesh_tasks/results/profile/index.html`。两份报告都内嵌了数据。在仓库根目录运行以下命令，只需 Python 和 NumPy，可从每个控制周期的记录重新计算 RTF、延迟和按期率。
+
+```bash
+python mesh_tasks/rt_periods.py
+```
+
+[补充实验包](mesh_tasks/results/rt/experiments.zip)中包含额外的消融脚本、测量摘要和计时记录。按[复现实验协议](mesh_tasks/realtime/PROTOCOL.md)运行仿真会生成新的轨迹。完整复算几何与任务验收需要对应的原始轨迹。
+
+初始基线中，两项螺纹任务的 CoACD 凸分解试验均未通过，取料装配使用较低水弹性刚度的试验也未通过。后续对比请固定任务、种子、接触参数和步长，分别记录任务验收结果、GPU 实时倍数和完整循环实时倍数。原叠碗试验存在 GPU 并发负载，测量加速比前应在相同负载条件下重测基线。
+
+仓库保留 [Unitree G1](mjwarp_tasks/unitree_g1/LICENSE) 与 [Factory](mesh_tasks/assets/Factory_LICENSE.txt) 的许可文件。Sharpa、Wuji 和碗资产的外部分发许可尚未核实，当前仓库用于私有研究。公开发布前请先核对这些资产的授权范围。

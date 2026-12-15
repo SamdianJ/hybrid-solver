@@ -10,11 +10,11 @@ import warp as wp
 
 import meshbench as bench
 from l2_plan import OUT, SOURCE, TRANSFER, YAW, Arm, nut_pose
-from run_sharpa import capture, robot
+from run_sharpa import capture, make_reader, make_writer, robot
 from sharpa import CYCLE, DT, PERIOD, scene
 
 
-def run(mode, cycles, open_hand, l1_kh):
+def run(mode, cycles, open_hand, l1_kh, *, profile=None):
     m = scene()
     arm = Arm(m)
     b = nt.ModelBuilder()
@@ -44,7 +44,9 @@ def run(mode, cycles, open_hand, l1_kh):
         model.shape_material_kh.fill_(kh)
     assert model.joint_dof_count == 35 and model.joint_coord_count == 36
     _pipe, solver, contacts, ctrl, s, _t, cap = capture(model, mode, 512)
-    data = solver.mjw_data
+    if profile:
+        profile.prepare(_pipe, solver, contacts, ctrl, s, _t)
+    read = make_reader(s, contacts, solver.mjw_data, profile)
     print("captured", mode, model.shape_count, ctrl.joint_target_q.shape)
     joint = [s.joint_q.numpy().copy()]
     body = [s.body_q.numpy().copy()]
@@ -52,47 +54,37 @@ def run(mode, cycles, open_hand, l1_kh):
     stats = []
     touch = []
     ev = [wp.Event(enable_timing=True) for _ in range(2)]
-    forces = np.zeros(35, "f")
-    setpoints = np.zeros(ctrl.joint_target_q.shape, "f")
+    write = make_writer(ctrl, profile)
     start = time.perf_counter()
     for i in range(round((TRANSFER + CYCLE * cycles) / PERIOD)):
+        if profile:
+            profile.begin()
         target, gravity = arm.command(i * PERIOD, body[-1][-1], open_hand)
         targets.append(target)
-        forces[:29] = gravity
-        setpoints[:29] = target
-        ctrl.joint_target_q.assign(setpoints)
-        ctrl.joint_f.assign(forces)
-        wp.record_event(ev[0])
-        for _ in range(round(PERIOD / DT / 2)):
-            wp.capture_launch(cap.graph)
-        wp.record_event(ev[1])
-        joint.append(s.joint_q.numpy().copy())
-        body.append(s.body_q.numpy().copy())
+        write(target, gravity)
+        if profile:
+            profile.launch(cap.graph, ev)
+        else:
+            wp.record_event(ev[0])
+            for _ in range(round(PERIOD / DT / 2)):
+                wp.capture_launch(cap.graph)
+            wp.record_event(ev[1])
+        joint_q, body_q, a, h, counts = read(i)
+        joint.append(joint_q)
+        body.append(body_q)
         ms = wp.get_event_elapsed_time(*ev)
-        c = int(contacts.rigid_contact_count.numpy()[0])
-        if c >= 512 or data.overflow.numpy().any() or not np.isfinite(joint[-1]).all():
-            raise RuntimeError((i, c))
-        a, h = np.sort(
-            [arr.numpy()[:c] for arr in (contacts.rigid_contact_shape0, contacts.rigid_contact_shape1)], axis=0
-        )
         touch.append(np.bincount(a[(a < table) & (h >= first)], minlength=table))
-        k = contacts.rigid_contact_stiffness
-        hydro = np.count_nonzero(k.numpy()[:c] > 0) if k is not None else 0
         stats.append(
             [
                 ms,
-                c,
-                hydro,
-                int(data.nacon.numpy()[0]),
-                int(data.nefc.numpy()[0]),
-                int(data.solver_niter.numpy()[0]),
+                *counts,
                 np.sum((a > table) & (h >= first)),
                 np.sum((a == table) & (h >= first)),
                 np.sum((a < table) & (h == table)),
                 np.sum((a < table) & (h > table) & (h < first)),
             ]
         )
-        if (i + 1) % (20 if i < 800 else 80) == 0:
+        if (i + 1) % (20 if i < 800 else 80) == 0 and not getattr(profile, "no_progress", False):
             p, r = nut_pose(body[-1][-1])
             print(
                 round((i + 1) * PERIOD, 3),
@@ -101,6 +93,8 @@ def run(mode, cycles, open_hand, l1_kh):
                 np.array(stats[-1][6:9]),
                 np.flatnonzero(touch[-1]),
             )
+        if profile:
+            profile.end()
     elapsed = time.perf_counter() - start
     stats = np.array(stats)
     stem = mode + ("_l1_kh" if l1_kh else "") + ("_open" if open_hand else "")

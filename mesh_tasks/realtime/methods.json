@@ -1,0 +1,84 @@
+{
+  "samples": 1630,
+  "release": 136,
+  "carry": 408,
+  "native_finger_rms_nm": 0.18202838170407587,
+  "passed": true,
+  "native": {
+    "us": 490.39517067875596,
+    "median_us": 406.5600037574768,
+    "paired_median_ratio": 1.0061862055367903,
+    "iterations": 4.33558282208589,
+    "contacts": 114.58650306748466,
+    "force_rms_n": 0.0,
+    "release_force_rms_n": 0.0,
+    "finger_rms_nm": 0.0,
+    "carry_finger_rms_nm": 0.0
+  },
+  "adaptive": {
+    "us": 380.2126131449009,
+    "median_us": 286.51200234889984,
+    "paired_median_ratio": 0.7901044860432934,
+    "iterations": 3.6245398773006134,
+    "contacts": 45.74171779141104,
+    "force_rms_n": 0.0678539127111435,
+    "release_force_rms_n": 0.06789209693670273,
+    "finger_rms_nm": 0.0024852323546830295,
+    "carry_finger_rms_nm": 0.002828947166904368
+  },
+  "neural": {
+    "us": 760.3666252062364,
+    "median_us": 677.8559982776642,
+    "paired_median_ratio": 1.546601445857303,
+    "iterations": 6.779754601226994,
+    "contacts": 114.58650306748466,
+    "force_rms_n": 0.0122939208522439,
+    "release_force_rms_n": 0.012681151740252972,
+    "finger_rms_nm": 5.199954005192134e-05,
+    "carry_finger_rms_nm": 8.642039262885533e-05
+  },
+  "gate": {
+    "us": 411.8684075864181,
+    "median_us": 329.27998900413513,
+    "paired_median_ratio": 0.817849903120383,
+    "iterations": 3.46319018404908,
+    "contacts": 114.58650306748466,
+    "force_rms_n": 0.00855576153844595,
+    "release_force_rms_n": 0.009220893494784832,
+    "finger_rms_nm": 5.6205506433055175e-05,
+    "carry_finger_rms_nm": 8.970217998554992e-05
+  },
+  "residual": {
+    "us": 415.98598220231344,
+    "median_us": 333.21599662303925,
+    "paired_median_ratio": 0.8050787149123264,
+    "iterations": 3.5116564417177916,
+    "contacts": 114.58650306748466,
+    "force_rms_n": 0.008877885527908802,
+    "release_force_rms_n": 0.010052662342786789,
+    "finger_rms_nm": 5.9351169903410224e-05,
+    "carry_finger_rms_nm": 9.353041420254917e-05
+  },
+  "alternating": {
+    "us": 381.76129612088937,
+    "median_us": 284.0160131454468,
+    "paired_median_ratio": 0.715284035265664,
+    "iterations": 3.1276073619631903,
+    "contacts": 114.58650306748466,
+    "force_rms_n": 0.009089699015021324,
+    "release_force_rms_n": 0.010141863487660885,
+    "finger_rms_nm": 5.912229255561237e-05,
+    "carry_finger_rms_nm": 9.130727520311648e-05
+  },
+  "repeat": {
+    "us": 483.47714385189164,
+    "median_us": 395.2320069074631,
+    "paired_median_ratio": 0.9938137944632097,
+    "iterations": 4.336196319018405,
+    "contacts": 114.58650306748466,
+    "force_rms_n": 0.0010198615491390228,
+    "release_force_rms_n": 0.0026418366469442844,
+    "finger_rms_nm": 1.416583062912774e-05,
+    "carry_finger_rms_nm": 2.5059617561367463e-05
+  }
+}

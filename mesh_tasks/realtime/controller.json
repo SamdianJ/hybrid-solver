@@ -1,0 +1,16 @@
+{
+  "l1": {
+    "reference": "baseline-v1",
+    "feedback_input": "results/sharpa/hydro.npz",
+    "frames": 4480,
+    "max_abs_target": 0.0,
+    "max_abs_force": 0.0
+  },
+  "l2": {
+    "reference": "baseline-v1",
+    "feedback_input": "results/l2/hydro.npz",
+    "frames": 4960,
+    "max_abs_target": 0.0,
+    "max_abs_force": 0.0
+  }
+}

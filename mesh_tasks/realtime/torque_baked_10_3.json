@@ -1,0 +1,150 @@
+{
+  "native_inverse_error_nm": {
+    "rms": 9.246754643617951e-08,
+    "p95_abs": 2.9802322387695312e-08,
+    "p99_abs": 4.76837158203125e-07,
+    "max_abs": 1.9073486328125e-06
+  },
+  "native_peak_excess_nm": 0.0,
+  "native_Ma_error_nm": {
+    "rms": 1.3664733809386416e-06,
+    "p95_abs": 1.0728836059570312e-06,
+    "p99_abs": 4.708766937255859e-06,
+    "max_abs": 0.00012922286987304688
+  },
+  "predicted_Ma_error_nm": {
+    "rms": 2.3710584447773815e-07,
+    "p95_abs": 1.1920928955078125e-07,
+    "p99_abs": 7.152557373046875e-07,
+    "max_abs": 2.47955322265625e-05
+  },
+  "torque_error_nm": {
+    "rms": 0.10605230990286567,
+    "p95_abs": 0.16598385684192132,
+    "p99_abs": 0.5116431875154376,
+    "max_abs": 2.437192231453082
+  },
+  "robot_acc_error_rad_s2": {
+    "rms": 4.144114393920791,
+    "p95_abs": 4.7278919376884,
+    "p99_abs": 21.08733047246934,
+    "max_abs": 106.28332328796387
+  },
+  "bowl_linear_acc_error_m_s2": {
+    "rms": 5.317681922963047e-07,
+    "p95_abs": 9.5367431640625e-07,
+    "p99_abs": 1.9073486328125e-06,
+    "max_abs": 1.9073486328125e-06
+  },
+  "bowl_angular_acc_error_rad_s2": {
+    "rms": 2.6592434100776063e-07,
+    "p95_abs": 6.0654043636532e-07,
+    "p99_abs": 1.3035835365826622e-06,
+    "max_abs": 2.7718963906409044e-06
+  },
+  "above_1mNm_steps": 0,
+  "above_1mNm_step_fraction": 0.0,
+  "above_1mNm_joint_samples": 0,
+  "above_1mNm_joint_sample_fraction": 0.0,
+  "above_one_percent_steps": 0,
+  "max_limit_ratio": 0.7052297782897949,
+  "peak_excess_nm": 0.0,
+  "peak_joint": "joint_37",
+  "peak_step": 27310,
+  "peak_predicted_nm": 17.630744457244873,
+  "peak_native_nm": 16.981348037719727,
+  "peak_range_nm": [
+    -25.0,
+    25.0
+  ],
+  "hits_by_joint": {
+    "joint_1": 0,
+    "joint_2": 0,
+    "joint_3": 0,
+    "joint_4": 0,
+    "joint_5": 0,
+    "joint_6": 0,
+    "joint_7": 0,
+    "joint_8": 0,
+    "joint_9": 0,
+    "joint_10": 0,
+    "joint_12": 0,
+    "joint_13": 0,
+    "joint_14": 0,
+    "joint_15": 0,
+    "joint_17": 0,
+    "joint_18": 0,
+    "joint_19": 0,
+    "joint_20": 0,
+    "joint_22": 0,
+    "joint_23": 0,
+    "joint_24": 0,
+    "joint_25": 0,
+    "joint_27": 0,
+    "joint_28": 0,
+    "joint_29": 0,
+    "joint_30": 0,
+    "joint_32": 0,
+    "joint_33": 0,
+    "joint_34": 0,
+    "joint_35": 0,
+    "joint_37": 0,
+    "joint_38": 0,
+    "joint_39": 0,
+    "joint_40": 0,
+    "joint_41": 0,
+    "joint_42": 0,
+    "joint_43": 0,
+    "joint_45": 0,
+    "joint_46": 0,
+    "joint_47": 0,
+    "joint_48": 0,
+    "joint_50": 0,
+    "joint_51": 0,
+    "joint_52": 0,
+    "joint_53": 0,
+    "joint_55": 0,
+    "joint_56": 0,
+    "joint_57": 0,
+    "joint_58": 0,
+    "joint_60": 0,
+    "joint_61": 0,
+    "joint_62": 0,
+    "joint_63": 0,
+    "joint_65": 0,
+    "joint_66": 0,
+    "joint_67": 0,
+    "joint_68": 0
+  },
+  "steps": 49200,
+  "accepted": 14491,
+  "seed": 3,
+  "dt_ms": 0.5,
+  "scope": "Torque covers accepted pre-contact free dynamics only. Step indices start at zero.",
+  "equivalent_torque": "M @ qacc_smooth + qfrc_bias - qfrc_passive - qfrc_applied",
+  "task_passed": true,
+  "timing_valid": false,
+  "zero_external_wrench": true,
+  "implicit_relative_residual": {
+    "accepted": {
+      "steps": 14491,
+      "p99": 1.3385293248267703e-06,
+      "maximum": 2.748508449754339e-06
+    },
+    "fallback": {
+      "steps": 9759,
+      "p99": 1.313003018621006e-06,
+      "maximum": 2.0114254366427983e-06
+    },
+    "physics": {
+      "steps": 24950,
+      "p99": 1.2452364447663029e-06,
+      "maximum": 2.167363447715491e-06
+    },
+    "resumed_first_step": {
+      "steps": 19,
+      "p99": 1.1905872262689259e-06,
+      "maximum": 1.2506048371784567e-06
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "train_seconds": 27.228391443000874,
+  "updates": 3000,
+  "train_samples": 36000,
+  "additional_mujoco_perturbations": 36000,
+  "heldout": {
+    "samples": 13200,
+    "stream_vs_batch_max_dv_rad_s": 1.98822021484375e-05,
+    "smooth_rms_rad_s2": 409.22247314453125,
+    "error_rms_rad_s2": 6.413915634155273,
+    "error_velocity_rms_rad_s": 0.0032069578170776367,
+    "relative_l2": 0.01567341985123572,
+    "mean_channel_normalized_rmse": 0.013630231842398643,
+    "prior_frame_rms_rad_s2": 61.516292572021484,
+    "cpu_stream_median_us": 348.777,
+    "cpu_stream_p95_us": 521.2493999999998
+  }
+}

@@ -101,12 +101,33 @@ def robot(b, m, mode):
     return links
 
 
-def capture(model, mode, mx):
-    config = (
-        nt.geometry.HydroelasticSDF.Config(buffer_fraction=0.12, buffer_mult_broad=9) if mode == "hydro" else None
-    )
+def pipeline(
+    model,
+    mode,
+    mx,
+    *,
+    jacobian=None,
+    iterations=30,
+    tolerance=None,
+    broad_phase="sap",
+    compact=False,
+    compact_hydro=False,
+):
+    config = None
+    if mode == "hydro":
+        # Size the three queue families independently of spatial resolution.
+        config = nt.geometry.HydroelasticSDF.Config(
+            buffer_fraction=0.02 if compact_hydro else 0.12,
+            buffer_mult_broad=32 if compact_hydro else 9,
+            contact_buffer_fraction=0.04 if compact_hydro else 0.5,
+        )
     pipe = nt.CollisionPipeline(
-        model, sdf_hydroelastic_config=config, reduce_contacts=True, broad_phase="sap", rigid_contact_max=mx
+        model,
+        sdf_hydroelastic_config=config,
+        reduce_contacts=True,
+        broad_phase=broad_phase,
+        max_triangle_pairs=32768 if compact else 1_000_000,
+        rigid_contact_max=mx,
     )
     contacts = pipe.contacts()
     solver = nt.solvers.SolverMuJoCo(
@@ -118,7 +139,9 @@ def capture(model, mode, mx):
         cone="elliptic",
         njmax=mx * 3 + 80,
         nconmax=mx,
-        iterations=30,
+        jacobian=jacobian,
+        iterations=iterations,
+        tolerance=tolerance,
         ls_iterations=50,
         impratio=5.0,
         disable_sensors=True,
@@ -126,6 +149,11 @@ def capture(model, mode, mx):
     s, t = model.state(), model.state()
     control = model.control()
     nt.eval_fk(model, model.joint_q, model.joint_qd, s)
+    return pipe, solver, contacts, control, s, t
+
+
+def capture(model, mode, mx):
+    pipe, solver, contacts, control, s, t = pipeline(model, mode, mx)
     with wp.ScopedCapture() as cap:
         for src, dst in ((s, t), (t, s)):
             src.clear_forces()
@@ -134,7 +162,77 @@ def capture(model, mode, mx):
     return pipe, solver, contacts, control, s, t, cap
 
 
-def run(mode, cycles, open_hand):
+def make_writer(control, profile):
+    """Upload 200 Hz setpoints and feed-forward forces. Leave unactuated entries at zero."""
+    arrays = control.joint_target_q, control.joint_f
+    if getattr(profile, "batch", False):
+        host = [wp.zeros_like(a, device="cpu", pinned=True) for a in arrays]
+        target, force = [a.numpy() for a in host]
+        with wp.ScopedCapture() as copies:
+            for dst, src in zip(arrays, host):
+                wp.copy(dst, src)
+
+        def submit():
+            wp.capture_launch(copies.graph)
+    else:
+        target, force = [np.zeros(a.shape, "f") for a in arrays]
+
+        def submit():
+            control.joint_target_q.assign(target)
+            control.joint_f.assign(force)
+
+    def write(q, f):
+        target[: len(q)] = q
+        force[: len(f)] = f
+        submit()
+
+    return write
+
+
+def make_reader(state, contacts, data, profile):
+    """Read one complete control frame, preserving the original shape-pair diagnostics."""
+    arrays = (
+        state.joint_q,
+        state.body_q,
+        contacts.rigid_contact_count,
+        contacts.rigid_contact_shape0,
+        contacts.rigid_contact_shape1,
+        data.nacon,
+        data.nefc,
+        data.solver_niter,
+        data.overflow,
+    )
+    if contacts.rigid_contact_stiffness is not None:
+        arrays += (contacts.rigid_contact_stiffness,)
+    if getattr(profile, "batch", False):
+        host = [wp.empty_like(a, device="cpu", pinned=True) for a in arrays]
+        views = [a.numpy() for a in host]
+        with wp.ScopedCapture() as copies:
+            for dst, src in zip(host, arrays):
+                wp.copy(dst, src)
+
+        def fetch():
+            wp.capture_launch(copies.graph)
+            wp.synchronize_stream()
+            return views
+    else:
+
+        def fetch():
+            return [a.numpy() for a in arrays]
+
+    def read(tick):
+        q, body, count, left, right, used, rows, nit, overflow, *stiffness = fetch()
+        c = int(count[0])
+        if c >= contacts.rigid_contact_max or overflow.any() or not np.isfinite(q).all():
+            raise RuntimeError((tick, c))
+        a, b = np.sort([left[:c], right[:c]], axis=0)
+        hydro = np.count_nonzero(stiffness[0][:c] > 0) if stiffness else 0
+        return q.copy(), body.copy(), a, b, [c, hydro, int(used[0]), int(rows[0]), int(nit[0])]
+
+    return read
+
+
+def run(mode, cycles, open_hand, *, profile=None):
     m = scene()
     command = planner(m)
     b = nt.ModelBuilder()
@@ -148,7 +246,10 @@ def run(mode, cycles, open_hand):
     print("robot", model.body_count, model.shape_count, len(links))
     mx = 512
     _pipe, solver, contacts, control, s, _t, cap = capture(model, mode, mx)
-    data = solver.mjw_data
+    if profile:
+        profile.prepare(_pipe, solver, contacts, control, s, _t)
+    read = make_reader(s, contacts, solver.mjw_data, profile)
+    write = make_writer(control, profile)
     body = [s.body_q.numpy().copy()]
     joint = [s.joint_q.numpy().copy()]
     targets = []
@@ -157,48 +258,43 @@ def run(mode, cycles, open_hand):
     ev = [wp.Event(enable_timing=True) for _ in range(2)]
     start = time.perf_counter()
     for i in range(round(CYCLE * cycles / PERIOD)):
+        if profile:
+            profile.begin()
         if i % round(CYCLE / PERIOD) == 0:
             height = joint[-1][-2]
         target, gravity = command(i * PERIOD, height, cycles, open_hand)
         targets.append(target)
-        control.joint_target_q.assign(np.r_[target, 0, 0].astype("f"))
-        control.joint_f.assign(np.r_[gravity, 0, 0].astype("f"))
-        wp.record_event(ev[0])
-        for _ in range(round(PERIOD / DT / 2)):
-            wp.capture_launch(cap.graph)
-        wp.record_event(ev[1])
-        body.append(s.body_q.numpy().copy())
-        joint.append(s.joint_q.numpy().copy())
+        write(target, gravity)
+        if profile:
+            profile.launch(cap.graph, ev)
+        else:
+            wp.record_event(ev[0])
+            for _ in range(round(PERIOD / DT / 2)):
+                wp.capture_launch(cap.graph)
+            wp.record_event(ev[1])
+        joint_q, body_q, a, bid, counts = read(i)
+        joint.append(joint_q)
+        body.append(body_q)
         ms = wp.get_event_elapsed_time(*ev)
-        c = int(contacts.rigid_contact_count.numpy()[0])
-        if c >= mx or data.overflow.numpy().any() or not np.isfinite(joint[-1]).all():
-            raise RuntimeError((i, c))
-        a, bid = np.sort(
-            [arr.numpy()[:c] for arr in (contacts.rigid_contact_shape0, contacts.rigid_contact_shape1)], axis=0
-        )
         touch.append(np.bincount(a[(a < first) & (bid >= first + count)], minlength=first))
-        k = contacts.rigid_contact_stiffness
-        hydro = np.count_nonzero(k.numpy()[:c] > 0) if k is not None else 0
         stats.append(
             [
                 ms,
-                c,
-                hydro,
-                int(data.nacon.numpy()[0]),
-                int(data.nefc.numpy()[0]),
-                int(data.solver_niter.numpy()[0]),
+                *counts,
                 np.sum(a >= first),
                 np.sum((a < first) & (bid < first + count)),
             ]
         )
-        if (i + 1) % 80 == 0:
+        if (i + 1) % 80 == 0 and not getattr(profile, "no_progress", False):
             print(
                 round((i + 1) * PERIOD, 3),
                 np.round(joint[-1][-2:] * [-1000, -57.296], 3),
-                c,
+                counts[0],
                 [links[n] for n in np.flatnonzero(touch[-1])],
                 np.max(abs(target - joint[-1][:29])).round(3),
             )
+        if profile:
+            profile.end()
     elapsed = time.perf_counter() - start
     stats = np.array(stats)
     joint = np.array(joint)

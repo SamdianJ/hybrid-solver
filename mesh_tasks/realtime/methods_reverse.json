@@ -1,0 +1,84 @@
+{
+  "samples": 1630,
+  "release": 136,
+  "carry": 408,
+  "native_finger_rms_nm": 0.18108267997198751,
+  "passed": true,
+  "native": {
+    "us": 492.85734493308274,
+    "median_us": 406.92800283432007,
+    "paired_median_ratio": 1.0061068770188304,
+    "iterations": 4.331901840490797,
+    "contacts": 117.90674846625767,
+    "force_rms_n": 0.0,
+    "release_force_rms_n": 0.0,
+    "finger_rms_nm": 0.0,
+    "carry_finger_rms_nm": 0.0
+  },
+  "adaptive": {
+    "us": 405.82058390408207,
+    "median_us": 323.42401146888733,
+    "paired_median_ratio": 0.8709455361605734,
+    "iterations": 3.8208588957055216,
+    "contacts": 50.698159509202455,
+    "force_rms_n": 0.06321969628334045,
+    "release_force_rms_n": 0.06411062180995941,
+    "finger_rms_nm": 0.0024758818985849062,
+    "carry_finger_rms_nm": 0.0029119229832923425
+  },
+  "neural": {
+    "us": 751.9307977034271,
+    "median_us": 682.4640035629272,
+    "paired_median_ratio": 1.481541418984826,
+    "iterations": 6.486503067484662,
+    "contacts": 117.90674846625767,
+    "force_rms_n": 0.010787464678287506,
+    "release_force_rms_n": 0.010351845063269138,
+    "finger_rms_nm": 5.089652798322052e-05,
+    "carry_finger_rms_nm": 8.006790592206739e-05
+  },
+  "gate": {
+    "us": 425.6512583673366,
+    "median_us": 336.7680013179779,
+    "paired_median_ratio": 0.8061299615083292,
+    "iterations": 3.541717791411043,
+    "contacts": 117.90674846625767,
+    "force_rms_n": 0.008230938576161861,
+    "release_force_rms_n": 0.008032944984734058,
+    "finger_rms_nm": 5.3626793364748684e-05,
+    "carry_finger_rms_nm": 8.455418223188615e-05
+  },
+  "residual": {
+    "us": 425.6706156887891,
+    "median_us": 331.11999928951263,
+    "paired_median_ratio": 0.7994150884384831,
+    "iterations": 3.596319018404908,
+    "contacts": 117.90674846625767,
+    "force_rms_n": 0.008529105223715305,
+    "release_force_rms_n": 0.008297882974147797,
+    "finger_rms_nm": 5.7265690325216764e-05,
+    "carry_finger_rms_nm": 8.715962372954739e-05
+  },
+  "alternating": {
+    "us": 395.305502282147,
+    "median_us": 311.3439977169037,
+    "paired_median_ratio": 0.7308243409947512,
+    "iterations": 3.3049079754601225,
+    "contacts": 117.90674846625767,
+    "force_rms_n": 0.00834727007895708,
+    "release_force_rms_n": 0.008838391862809658,
+    "finger_rms_nm": 5.984477665242707e-05,
+    "carry_finger_rms_nm": 9.397797855180984e-05
+  },
+  "repeat": {
+    "us": 499.5408686757819,
+    "median_us": 400.2240002155304,
+    "paired_median_ratio": 0.9938931229811697,
+    "iterations": 4.331288343558282,
+    "contacts": 117.90674846625767,
+    "force_rms_n": 0.0003770604089368135,
+    "release_force_rms_n": 0.00025616303901188076,
+    "finger_rms_nm": 6.392901974505644e-06,
+    "carry_finger_rms_nm": 9.00199569379747e-06
+  }
+}

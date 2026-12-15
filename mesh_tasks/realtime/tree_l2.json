@@ -1,0 +1,25 @@
+{
+  "samples": 992,
+  "peak_rows": 213,
+  "concurrent": {
+    "smooth_relative": 1.2451361044441e-06,
+    "smooth_max_abs": 0.003662109375,
+    "velocity_rms": 9.538715467126692e-07,
+    "velocity_max_abs": 0.0001399219036102295,
+    "different_iterations": 7
+  },
+  "serial_repeat": {
+    "smooth_relative": 0.0,
+    "smooth_max_abs": 0.0,
+    "velocity_rms": 2.961158293001682e-07,
+    "velocity_max_abs": 1.6987323760986328e-05,
+    "different_iterations": 7
+  },
+  "median_us": [
+    435.9840005636215,
+    393.23200285434723,
+    416.6240096092224
+  ],
+  "passed": true,
+  "dt_ms": 0.8333333333333334
+}

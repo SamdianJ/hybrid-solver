@@ -1,0 +1,44 @@
+{
+  "l1_smooth": {
+    "poses": 4481,
+    "max_off_pattern": 0.0,
+    "relative_max": 2.47344372383845e-07,
+    "relative_median": 4.6278497422298753e-08,
+    "residual_max": 2.5908662282423153e-06
+  },
+  "l1_implicit": {
+    "poses": 4481,
+    "max_off_pattern": 0.0,
+    "relative_max": 2.7821079117673974e-07,
+    "relative_median": 4.629166714690541e-08,
+    "residual_max": 1.4782255301251575e-06
+  },
+  "l2_smooth": {
+    "poses": 4961,
+    "max_off_pattern": 0.0,
+    "relative_max": 7.709223475477268e-07,
+    "relative_median": 1.6849013320198988e-07,
+    "residual_max": 2.004077214249753e-05
+  },
+  "l2_implicit": {
+    "poses": 4961,
+    "max_off_pattern": 0.0,
+    "relative_max": 7.334802059581593e-07,
+    "relative_median": 1.6518676652062558e-07,
+    "residual_max": 3.0245394399188265e-05
+  },
+  "bowls_smooth": {
+    "poses": 4921,
+    "max_off_pattern": 0.0,
+    "relative_max": 2.8104588726208634e-07,
+    "relative_median": 9.267610554234908e-08,
+    "residual_max": 4.225870025439666e-06
+  },
+  "bowls_implicit": {
+    "poses": 4921,
+    "max_off_pattern": 0.0,
+    "relative_max": 2.030103784437644e-07,
+    "relative_median": 9.752541794482962e-08,
+    "residual_max": 2.1738632199692523e-06
+  }
+}

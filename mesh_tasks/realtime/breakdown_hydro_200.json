@@ -1,0 +1,374 @@
+{
+  "passed": true,
+  "valid": true,
+  "samples": 1223,
+  "settings": {
+    "trial": "breakdown_hydro_200",
+    "task": "bowls",
+    "mode": "hydro",
+    "preset": true,
+    "neural": null,
+    "residual": true,
+    "alternate_warm": true,
+    "swept": false,
+    "rings": false,
+    "planes": false,
+    "filter": false,
+    "hull_lut": false,
+    "certify": false,
+    "broad": "explicit",
+    "hydro_routes": true,
+    "compact": true,
+    "compact_hydro": true,
+    "refine": "native",
+    "grid": 32768,
+    "cache_patches": false,
+    "seed": 200,
+    "steps": 10,
+    "fine_release": false,
+    "refresh": 1,
+    "resident": true,
+    "overlap": true,
+    "tree": true,
+    "early_implicit": false,
+    "parallel_export": false,
+    "bake_jacobian": false,
+    "prefactor": false,
+    "split_table": true,
+    "batch": true,
+    "capacity": 384,
+    "jacobian": null,
+    "iterations": 30,
+    "ls_threads": 128,
+    "cone_threads": 384,
+    "tile32": false,
+    "branches": 1024,
+    "fuse_solver": true,
+    "contact_terms": true,
+    "fold_iterations": true,
+    "no_progress": false,
+    "tolerance": null,
+    "reduction": "off"
+  },
+  "all": {
+    "n": 1223,
+    "broad": [
+      15.915,
+      14.4
+    ],
+    "refine": [
+      106.078,
+      109.504
+    ],
+    "surface": [
+      40.125,
+      42.496
+    ],
+    "reduce": [
+      7.988,
+      8.192
+    ],
+    "export": [
+      51.535,
+      48.928
+    ],
+    "hydro_end": [
+      4.46,
+      4.096
+    ],
+    "collide": [
+      30.777,
+      24.256
+    ],
+    "constraints": [
+      24.898,
+      25.44
+    ],
+    "pre": [
+      6.732,
+      6.656
+    ],
+    "init_assemble": [
+      6.756,
+      5.632
+    ],
+    "init_force": [
+      5.761,
+      6.144
+    ],
+    "init_direction": [
+      18.887,
+      18.432
+    ],
+    "init": [
+      0.344,
+      0.32
+    ],
+    "products": [
+      6.406,
+      5.824
+    ],
+    "search": [
+      14.087,
+      10.592
+    ],
+    "iter_assemble": [
+      0.337,
+      0.32
+    ],
+    "iter_force": [
+      5.625,
+      5.792
+    ],
+    "iter_direction": [
+      18.954,
+      18.432
+    ],
+    "first": [
+      0.34,
+      0.32
+    ],
+    "tail": [
+      91.36,
+      45.12
+    ],
+    "newton": [
+      0.335,
+      0.32
+    ],
+    "inverse": [
+      34.803,
+      32.448
+    ],
+    "advance": [
+      9.156,
+      8.192
+    ],
+    "bodies": [
+      23.59,
+      22.528
+    ],
+    "niter": [
+      2.965,
+      2.0
+    ],
+    "rows": [
+      376.077,
+      375.0
+    ]
+  },
+  "few": {
+    "n": 262,
+    "broad": [
+      15.15,
+      14.304
+    ],
+    "refine": [
+      51.356,
+      65.28
+    ],
+    "surface": [
+      17.935,
+      26.272
+    ],
+    "reduce": [
+      5.852,
+      8.16
+    ],
+    "export": [
+      48.943,
+      42.672
+    ],
+    "hydro_end": [
+      4.324,
+      4.064
+    ],
+    "collide": [
+      52.543,
+      46.128
+    ],
+    "constraints": [
+      18.13,
+      18.144
+    ],
+    "pre": [
+      6.547,
+      6.656
+    ],
+    "init_assemble": [
+      5.729,
+      5.632
+    ],
+    "init_force": [
+      4.639,
+      4.096
+    ],
+    "init_direction": [
+      18.443,
+      18.432
+    ],
+    "init": [
+      0.301,
+      0.288
+    ],
+    "products": [
+      5.85,
+      5.856
+    ],
+    "search": [
+      7.802,
+      6.144
+    ],
+    "iter_assemble": [
+      0.373,
+      0.32
+    ],
+    "iter_force": [
+      5.17,
+      5.472
+    ],
+    "iter_direction": [
+      12.601,
+      18.432
+    ],
+    "first": [
+      0.375,
+      0.288
+    ],
+    "tail": [
+      19.901,
+      3.808
+    ],
+    "newton": [
+      0.368,
+      0.32
+    ],
+    "inverse": [
+      31.189,
+      30.432
+    ],
+    "advance": [
+      8.177,
+      8.192
+    ],
+    "bodies": [
+      22.533,
+      22.528
+    ],
+    "niter": [
+      1.366,
+      1.0
+    ],
+    "rows": [
+      153.515,
+      177.0
+    ]
+  },
+  "many": {
+    "n": 464,
+    "broad": [
+      16.129,
+      14.464
+    ],
+    "refine": [
+      132.213,
+      123.216
+    ],
+    "surface": [
+      51.382,
+      47.104
+    ],
+    "reduce": [
+      8.921,
+      8.192
+    ],
+    "export": [
+      50.793,
+      49.168
+    ],
+    "hydro_end": [
+      4.428,
+      4.128
+    ],
+    "collide": [
+      22.776,
+      23.504
+    ],
+    "constraints": [
+      29.55,
+      28.336
+    ],
+    "pre": [
+      6.877,
+      6.656
+    ],
+    "init_assemble": [
+      7.77,
+      5.632
+    ],
+    "init_force": [
+      6.063,
+      6.144
+    ],
+    "init_direction": [
+      19.162,
+      18.432
+    ],
+    "init": [
+      0.355,
+      0.32
+    ],
+    "products": [
+      6.278,
+      5.824
+    ],
+    "search": [
+      18.225,
+      14.336
+    ],
+    "iter_assemble": [
+      0.331,
+      0.32
+    ],
+    "iter_force": [
+      5.803,
+      5.824
+    ],
+    "iter_direction": [
+      22.01,
+      18.432
+    ],
+    "first": [
+      0.327,
+      0.32
+    ],
+    "tail": [
+      137.257,
+      109.936
+    ],
+    "newton": [
+      0.328,
+      0.32
+    ],
+    "inverse": [
+      38.807,
+      32.448
+    ],
+    "advance": [
+      8.562,
+      8.192
+    ],
+    "bodies": [
+      24.03,
+      22.528
+    ],
+    "niter": [
+      3.97,
+      3.0
+    ],
+    "rows": [
+      545.062,
+      534.0
+    ]
+  }
+}

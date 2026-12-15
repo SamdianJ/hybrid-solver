@@ -1,0 +1,18 @@
+{
+  "samples": 992,
+  "peak_rows": 198,
+  "concurrent": {
+    "smooth_max_abs": 0.0,
+    "velocity_rms": 2.825554053005027e-07,
+    "velocity_max_abs": 2.6702880859375e-05,
+    "different_iterations": 3
+  },
+  "serial_repeat": {
+    "smooth_max_abs": 0.0,
+    "velocity_rms": 3.600392178108351e-07,
+    "velocity_max_abs": 3.161747008562088e-05,
+    "different_iterations": 4
+  },
+  "passed": true,
+  "dt_ms": 0.8333333333333334
+}

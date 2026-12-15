@@ -1,0 +1,6 @@
+{
+  "samples": 1024,
+  "warp_vs_torch_max_rad_s2": 0.06090068817138672,
+  "warp_vs_torch_rms_rad_s2": 0.0049280147068202496,
+  "warp_vs_torch_max_dv_rad_s": 3.045034408569336e-05
+}

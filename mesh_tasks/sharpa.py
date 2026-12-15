@@ -86,6 +86,14 @@ ARM = slice(15, 22)
 ACTIVE = slice(15, 44)
 
 
+def update_bias(m, d):
+    """The setpoint controller only reads inverse dynamics, with no contact solve."""
+    mj.mj_kinematics(m, d)
+    mj.mj_comPos(m, d)
+    mj.mj_comVel(m, d)
+    mj.mj_rne(m, d, 0, d.qfrc_bias)
+
+
 def planner(m):
     """Tabulate wrist IK in yaw and axial height, in the fixed bolt frame."""
     d = mj.MjData(m)
@@ -132,7 +140,7 @@ def planner(m):
         squeeze = 0 if open_hand else ramp(0.20, 0.33) - ramp(1.0, 1.16)
         d.qpos[ARM] = [c.ev(yaw, h) for c in curves]
         d.qpos[22:44] = PINCH + CLOSE * (-9 + 12 * squeeze)
-        mj.mj_forward(m, d)
+        update_bias(m, d)
         return d.qpos[ACTIVE].copy(), d.qfrc_bias[ACTIVE].copy()
 
     return command

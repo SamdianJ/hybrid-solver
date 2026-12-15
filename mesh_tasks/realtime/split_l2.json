@@ -1,0 +1,16 @@
+{
+  "samples": 496,
+  "split": {
+    "contact_difference_frames": 352,
+    "count_difference_frames": 19,
+    "shape_pair_difference_frames": 0,
+    "max_delta_count": 6
+  },
+  "repeat": {
+    "contact_difference_frames": 358,
+    "count_difference_frames": 20,
+    "shape_pair_difference_frames": 0,
+    "max_delta_count": 5
+  },
+  "passed": true
+}

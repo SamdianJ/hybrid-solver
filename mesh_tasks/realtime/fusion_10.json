@@ -1,0 +1,28 @@
+{
+  "samples": 1630,
+  "passed": true,
+  "native": {
+    "us": 575.4725886040304,
+    "median_us": 382.7040046453476,
+    "mean_niter": 4.234969325153374,
+    "different_iterations": 0,
+    "accel_rms": 0.0,
+    "accel_peak": 0.0
+  },
+  "fusion": {
+    "us": 532.7529215282458,
+    "median_us": 345.95200419425964,
+    "mean_niter": 4.23558282208589,
+    "different_iterations": 3,
+    "accel_rms": 0.00039393422775901854,
+    "accel_peak": 0.029293060302734375
+  },
+  "repeat": {
+    "us": 588.1222472828956,
+    "median_us": 385.0400000810623,
+    "mean_niter": 4.234355828220859,
+    "different_iterations": 1,
+    "accel_rms": 0.00034184427931904793,
+    "accel_peak": 0.029369354248046875
+  }
+}

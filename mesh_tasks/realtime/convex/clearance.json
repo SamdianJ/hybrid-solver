@@ -1,0 +1,50 @@
+{
+  "obj": {
+    "min_gap_mm": -0.001144138901228331,
+    "worst_fraction_beyond_25um": 0.0,
+    "missed_rays": {
+      "bolt": 0,
+      "nut": 0
+    },
+    "radial_rmse_mm": {
+      "bolt": 0.0,
+      "nut": 0.0
+    },
+    "radial_abs_peak_mm": {
+      "bolt": 0.0,
+      "nut": 0.0
+    }
+  },
+  "coacd": {
+    "min_gap_mm": -0.3570136288481933,
+    "worst_fraction_beyond_25um": 0.11555669398907104,
+    "missed_rays": {
+      "bolt": 1784,
+      "nut": 38
+    },
+    "radial_rmse_mm": {
+      "bolt": 0.8401309092018503,
+      "nut": 0.13616235791495698
+    },
+    "radial_abs_peak_mm": {
+      "bolt": 9.801648896619557,
+      "nut": 5.721358449240416
+    }
+  },
+  "swept": {
+    "min_gap_mm": 0.0035688551975443517,
+    "worst_fraction_beyond_25um": 0.0,
+    "missed_rays": {
+      "bolt": 0,
+      "nut": 0
+    },
+    "radial_rmse_mm": {
+      "bolt": 0.017980839923106305,
+      "nut": 0.09377585083473902
+    },
+    "radial_abs_peak_mm": {
+      "bolt": 0.0355988506973528,
+      "nut": 0.23335736883104907
+    }
+  }
+}

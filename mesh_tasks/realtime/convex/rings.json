@@ -1,0 +1,50 @@
+{
+  "bowls": {
+    "poses": 4921,
+    "lut_queues": {
+      "valid": true,
+      "threads": 256,
+      "refreshes": 4921,
+      "gjk_total": 27854,
+      "invalid_counts": 0,
+      "peaks": {
+        "broad": 4805,
+        "mpr": 223,
+        "gjk": 18,
+        "manifold": 107
+      },
+      "capacity": {
+        "broad": 402753,
+        "mpr": 402753,
+        "gjk": 402753,
+        "manifold": 402753
+      }
+    },
+    "pairs_before": 8164486,
+    "pairs_after": 577773,
+    "plane_mismatches": 0,
+    "gjk_before": 53928,
+    "gjk_after": 27854,
+    "certificate_mismatches": 0,
+    "fingertip_mismatches": 0,
+    "queues": {
+      "valid": true,
+      "threads": 256,
+      "refreshes": 4921,
+      "gjk_total": 27854,
+      "invalid_counts": 0,
+      "peaks": {
+        "broad": 4805,
+        "mpr": 223,
+        "gjk": 18,
+        "manifold": 107
+      },
+      "capacity": {
+        "broad": 402753,
+        "mpr": 402753,
+        "gjk": 402753,
+        "manifold": 402753
+      }
+    }
+  }
+}
