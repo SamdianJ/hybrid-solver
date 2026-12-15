@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="G1 + Wuji 和 Sharpa 的三项灵巧操作实测。并排观看 MJWarp 优化前后的运行速度与动作偏差，切换水弹性、SDF 和凸分解接触。">
+  <meta property="og:title" content="Hybrid Solver · G1 灵巧操作的实时仿真">
+  <meta property="og:image" content="https://samdianj.github.io/hybrid-solver/blog/replays/bowls-hydro-wall.webp">
+  <title>Hybrid Solver · G1 灵巧操作的实时仿真</title>
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="blog/replays/player.css">
+  <script defer src="blog/replays/runs.js"></script>
+  <script defer src="blog/replays/player.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="logo" href="./"><img width="34" height="34" src="mark.svg" alt="">Hybrid Solver</a>
+      <nav aria-label="主导航">
+        <a href="#compare">视频对比</a>
+        <a href="#results">实测数据</a>
+        <a href="blog/methods/index.html">方法篇</a>
+        <a href="blog/index.html">工程篇</a>
+        <a class="code" href="https://github.com/SamdianJ/hybrid-solver">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">Newton <i></i> MuJoCo Warp</p>
+        <h1>G1 灵巧操作的实时仿真</h1>
+        <p>并排看优化前后的运行速度，再对齐仿真时刻，观察手和物体的运动差异。</p>
+      </div>
+      <dl>
+        <div><dt>物理步长</dt><dd>0.5 <small>ms</small></dd></div>
+        <div><dt>控制频率</dt><dd>200 <small>Hz</small></dd></div>
+        <div><dt>并行环境数</dt><dd>1 <small>个</small></dd></div>
+      </dl>
+    </section>
+    <section id="compare" aria-label="G1 三项任务视频对比">
+      <p>启用 JavaScript 可切换接触模型和回放时钟，也可直接观看水弹性接触视频。</p>
+      <a href="blog/replays/bowls-hydro-wall.mp4">双手叠碗</a> ·
+      <a href="blog/replays/l1-hydro-wall.mp4">原位旋拧</a> ·
+      <a href="blog/replays/l2-hydro-wall.mp4">取料装配</a>
+    </section>
+    <section id="results">
+      <p class="eyebrow">Single-world benchmarks</p>
+      <h2>三项任务，九组实测</h2>
+      <p>同一几何、控制器和 0.5 ms 步长，每步重新计算碰撞，保留全部原生接触。两侧分别选用三轮中实时倍数居中的完整运行。点击任一行的播放按钮可回看对应视频。</p>
+      <div class="matrix" tabindex="0" aria-label="九组实验的时间和轨迹对比，可横向滚动">
+        <table>
+          <thead><tr><th>任务</th><th>接触模型</th><th>优化前 / s</th><th>优化后 / s</th><th>RTF 前 → 后</th><th>提速</th><th>位置 RMS 差 / mm</th><th>视频</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="note">
+        <p><b>速度</b>　RTF 为仿真时长除以完整循环耗时。1× 表示平均能跟上真实时间。27 次确认试验全部通过任务，21 次达到 1×，仍有单个控制周期超时。</p>
+        <p><b>偏差</b>　将视频两侧的原始轨迹直接配对。叠碗比较四次搬运的目标碗心，原位旋拧比较螺母轴向位置，取料装配比较螺母三维中心。方法篇表 1 另用独立参考轨迹。</p>
+      </div>
+      <div class="sources">RTX 5070 Ti Laptop GPU
+        <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/measurements.csv">逐轮数据 ↗</a>
+        <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/PROTOCOL.md">复现实验 ↗</a>
+        <a href="https://github.com/SamdianJ/hybrid-solver/tree/main/blog/replays">视频与计时 ↗</a>
+      </div>
+    </section>
+    <section class="reading">
+      <p class="eyebrow">Research notes</p>
+      <h2>从方法到实现</h2>
+      <div>
+        <a href="blog/methods/index.html">
+          <span>方法篇 <b>↗</b></span>
+          <h3>刚体求解器的场景级优化与单环境实时性</h3>
+          <p>从稀疏结构、接触归约到神经动力学，比较不同方法对关键路径、约束力和轨迹的影响。</p>
+        </a>
+        <a href="blog/index.html">
+          <span>工程篇 <b>↗</b></span>
+          <h3>双手叠碗，从 77.72 秒到 22.62 秒</h3>
+          <p>跟随一次性能剖析，看看凸包几何、CPU/GPU 分工和 MJWarp 的执行顺序如何改变结果。</p>
+        </a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap bar"><span>Hybrid Solver　/　G1 · Wuji · Sharpa</span><a href="#compare">回到视频 ↑</a></footer>
+</body>
+</html>

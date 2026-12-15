@@ -1,0 +1,11 @@
+title: Hybrid Solver
+url: https://samdianj.github.io
+baseurl: /hybrid-solver
+exclude:
+  - README.md
+  - mesh_tasks/
+  - mjwarp_tasks/
+  - blog/README.md
+  - blog/methods/README.md
+  - blog/methods/reproduce.py
+  - blog/replays/README.md

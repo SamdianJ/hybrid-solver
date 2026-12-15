@@ -1,6 +1,20 @@
 # Hybrid Solver · G1 桌面操作物理基准
 
-三项任务共用 Newton 碰撞检测和 MJWarp GPU 动力学求解器。控制周期为 5 ms，基线物理步长为 0.5 ms。
+**[项目主页与交互回放](https://samdianj.github.io/hybrid-solver/)**　·　[九组实测](https://samdianj.github.io/hybrid-solver/#results)　·　[全部 18 段视频](blog/replays/README.md)　·　[复现实验](mesh_tasks/realtime/PROTOCOL.md)
+
+同样的 24.6 秒双手叠碗动作，优化前耗时 77.72 秒，优化后只需 22.62 秒。三项任务均由 Newton 检测碰撞，MJWarp 在 GPU 上求解动力学。控制周期为 5 ms，每个周期执行 10 个 0.5 ms 的物理步。
+
+[![点击并排观看三项任务。左侧优化前，右侧优化后，按实测耗时回放](blog/replays/overview.gif)](https://samdianj.github.io/hybrid-solver/#compare)
+
+**速度对比**按两次独立运行的实际耗时回放。**动作对齐**让两侧停在同一仿真时刻，可慢放或定位到位置差峰值附近。下表默认打开水弹性接触，也可切换 SDF 和凸分解。
+
+| 任务 | 完整循环耗时 | 提速 | 双画面回放 |
+|---|---:|---:|---|
+| G1 + Wuji 双手叠碗 | 77.72 → 22.62 s | 3.44× | [看速度](https://samdianj.github.io/hybrid-solver/?task=bowls&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/?task=bowls&contact=hydro&view=sync#compare) |
+| G1 + Sharpa 原位旋拧 | 41.30 → 19.87 s | 2.08× | [看速度](https://samdianj.github.io/hybrid-solver/?task=l1&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/?task=l1&contact=hydro&view=sync#compare) |
+| G1 + Sharpa 取料装配 | 43.28 → 23.72 s | 1.82× | [看速度](https://samdianj.github.io/hybrid-solver/?task=l2&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/?task=l2&contact=hydro&view=sync#compare) |
+
+## 文章与实验
 
 **[方法篇 · 刚体求解器的场景级优化与单环境实时性](blog/methods/README.md)**　从接触几何和稀疏求解讲到自适应归约、神经热启动与 FlashNeRD，附十六组摆位配对、逐周期延迟分析和[图表复算脚本](blog/methods/reproduce.py)。
 
@@ -42,11 +56,13 @@ python check_bowls.py
 
 [九组 GPU 性能剖析](mesh_tasks/profiling/README.md) 包含模块占比、分动作计时、任务验收以及复测命令。[本机交互报告](mesh_tasks/results/profile/index.html) 可切换统计口径和估算各模块的加速收益。
 
-Git 标签 `baseline-v1` 对应优化前的代码、资产和 [JSON 快照](mesh_tasks/results/baseline/)。重跑会更新 `mesh_tasks/results/<任务名>/` 中的同名文件。原始轨迹、渲染、运行缓存和整套工程的压缩包留在实验机器上。
+Git 标签 `baseline-v1` 对应优化前的代码、资产和 [JSON 快照](mesh_tasks/results/baseline/)。重跑会更新 `mesh_tasks/results/<任务名>/` 中的同名文件。完整原始轨迹、运行缓存和整套工程的压缩包留在实验机器上。
 
 ## 离线查看与复算
 
-克隆仓库后，用浏览器打开 [方法篇](blog/methods/index.html) 或 [工程篇](blog/index.html) 的 HTML 文件即可离线阅读。`mesh_tasks/results/rt/index.html` 和 `mesh_tasks/results/profile/index.html` 两份交互报告也都内嵌了数据。在仓库根目录运行以下命令，只需 Python 和 NumPy，可从每个控制周期的记录重新计算 RTF、延迟和按期率。
+克隆仓库后，用浏览器打开 [项目主页](index.html)、[方法篇](blog/methods/index.html) 或 [工程篇](blog/index.html) 即可离线查看。播放器从 `blog/replays/` 读取视频与曲线，请保留目录结构。仓库提供 [18 次运行的回放姿态](mesh_tasks/realtime/replay_poses.npz) 和[视频生成方法](blog/replays/README.md)。
+
+`mesh_tasks/results/rt/index.html` 和 `mesh_tasks/results/profile/index.html` 两份交互报告都内嵌了数据。在仓库根目录运行以下命令，只需 Python 和 NumPy，可从每个控制周期的记录重新计算 RTF、延迟和按期率。
 
 ```bash
 python mesh_tasks/rt_periods.py
@@ -56,4 +72,4 @@ python mesh_tasks/rt_periods.py
 
 初始基线中，两项螺纹任务的 CoACD 凸分解试验均未通过，取料装配使用较低水弹性刚度的试验也未通过。后续对比请固定任务、种子、接触参数和步长，分别记录任务验收结果、GPU 实时倍数和完整循环实时倍数。原叠碗试验存在 GPU 并发负载，测量加速比前应在相同负载条件下重测基线。
 
-仓库保留 [Unitree G1](mjwarp_tasks/unitree_g1/LICENSE) 与 [Factory](mesh_tasks/assets/Factory_LICENSE.txt) 的许可文件。Sharpa、Wuji 和碗资产的外部分发许可尚未核实，当前仓库用于私有研究。公开发布前请先核对这些资产的授权范围。
+仓库保留 [Unitree G1](mjwarp_tasks/unitree_g1/LICENSE) 与 [Factory](mesh_tasks/assets/Factory_LICENSE.txt) 的许可文件。Sharpa、Wuji 和碗资产的再分发许可尚未核实，复用或再分发前请核对各自的授权范围。

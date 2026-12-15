@@ -6,6 +6,18 @@
 
 **摘要**　本文先梳理刚体仿真中可利用的场景结构，再比较三项操作任务与三种接触表示。保留 0.5 ms 物理步长、每步刷新碰撞、保留碰撞管线输出的全部接触时，九组配置的完整循环提速为 **1.57–4.84 倍**。水弹性叠碗的实时倍数从 **0.317× 提至 1.087×**。在 16 个额外摆位中，附加自适应接触归约使最慢一秒达到 0.8× 的摆位从 7 个增至 16 个，同时增大了全部 16 个摆位的搬运轨迹偏差。学习选择热启动比直接回归加速度有效，替代自由动力学的 FlashNeRD 在本机单环境中未取得端到端加速。下文给出各项比较的对照、失效案例与复算方法。
 
+## 三个场景的实测视频
+
+[![三段水弹性接触实测回放，左侧优化前，右侧优化后](../replays/overview.gif)](https://samdianj.github.io/hybrid-solver/blog/methods/#compare)
+
+| 水弹性接触 | 完整循环耗时 | 并排播放 |
+|---|---:|---|
+| 双手叠碗 | 77.72 → 22.62 s | [看速度](https://samdianj.github.io/hybrid-solver/blog/methods/?task=bowls&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/blog/methods/?task=bowls&contact=hydro&view=sync#compare) |
+| 原位旋拧 | 41.30 → 19.87 s | [看速度](https://samdianj.github.io/hybrid-solver/blog/methods/?task=l1&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/blog/methods/?task=l1&contact=hydro&view=sync#compare) |
+| 取料装配 | 43.28 → 23.72 s | [看速度](https://samdianj.github.io/hybrid-solver/blog/methods/?task=l2&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/blog/methods/?task=l2&contact=hydro&view=sync#compare) |
+
+左侧为优化前，右侧为优化后。速度模式按实测控制周期计时，先完成的一侧停在终态。动作模式对齐仿真时刻，直接比较视频中的两条轨迹。两侧各取三轮中 RTF 居中的一次。还可切换 SDF 和凸分解。[全部 MP4 与误差口径](../replays/README.md)
+
 ## 1　刚体仿真中哪些量值得复用
 
 ### 1.1　先区分物理模型、数值算法与执行方式

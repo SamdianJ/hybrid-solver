@@ -1,0 +1,161 @@
+/* The same comparison is used on the front page and inside both articles. */
+#compare {
+  --sea: #007869;
+  --ink: #102a3c;
+  --dim: #536977;
+  --border: #d5e0e3;
+  --before: #bd5924;
+  --after: #008372;
+  container-type: inline-size;
+  scroll-margin-top: 22px;
+  font: 15px/1.45 system-ui, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  letter-spacing: normal;
+}
+#compare * { box-sizing: border-box }
+#compare :is(button,select,input) { cursor: pointer; font: inherit; color: inherit; border: 0; margin: 0; padding: 0; background: transparent }
+#compare :is(button,a,select,input):focus-visible { outline: 3px solid #268ed5; outline-offset: 2px }
+#compare svg { display: block; min-width: 0; width: 20px; height: 20px; fill: currentColor; border-radius: 0 }
+#compare .hs-tabs, #compare [role=group] { display: flex; align-items: center }
+#compare .hs-tabs { gap: 14px; justify-content: space-between; margin-bottom: 18px }
+#compare .hs-tasks { flex: 1; gap: 8px }
+#compare .hs-tasks button {
+  display: flex; align-items: center; gap: 12px; padding: 7px 15px 7px 7px;
+  border: 1px solid transparent; border-radius: 10px; color: var(--dim);
+  text-align: left; font-weight: 650; font-size: 16px;
+}
+#compare .hs-tasks img { display: block; width: 69px; height: 48px; object-fit: cover; border-radius: 6px }
+#compare .hs-tasks small { display: block; color: var(--dim); font-size: 12px; font-weight: 450; margin-top: 2px }
+#compare .hs-tasks button:hover { background: #eaf2f2 }
+#compare .hs-tasks [aria-pressed=true] { color: #006c60; border-color: #40988b; background: #edf8f6 }
+#compare .hs-switch, #compare .hs-contacts { background: #eaf0f1; border-radius: 8px; padding: 4px; gap: 2px }
+#compare :is(.hs-contacts,.hs-switch) button {
+  color: #50616f; line-height: 1.5; font-size: 14px; font-weight: 550;
+  flex: 1; padding: 7px 15px; white-space: nowrap; border-radius: 5px;
+}
+#compare :is(.hs-switch,.hs-contacts) button:hover { color: var(--sea) }
+#compare .hs-contacts [aria-pressed=true] { color: var(--ink); background: white; box-shadow: 0 1px 4px #132c391f }
+#compare .hs-switch [aria-pressed=true] { color: white; background: var(--sea); box-shadow: 0 1px 4px #12423b29 }
+#compare .hs-grid {
+  --side: clamp(284px,28cqw,344px);
+  display: grid; grid-template-columns: minmax(0,1fr) var(--side); grid-template-rows: auto 1fr;
+  grid-template-areas: "film switch" "film stats"; border-radius: 15px; overflow: hidden;
+  background: #fff; box-shadow: 0 0 0 1px var(--border), 0 6px 24px #152f4410;
+}
+#compare .hs-deck {
+  grid-area: film; min-width: 0; background: #0f1c29; color: white;
+  display: flex; align-items: stretch; justify-content: center; flex-direction: column;
+}
+#compare .hs-screen { display: block; flex: 1; position: relative; line-height: 0; overflow: hidden }
+#compare .hs-screen:focus-visible { outline-offset: -4px }
+#compare video { display: block; width: 100%; aspect-ratio: 2; object-fit: contain; background: #0f1c29 }
+#compare .hs-screen span {
+  display: grid; place-items: center; position: absolute; inset: 50% auto auto 50%; transform: translate(-50%,-50%);
+  border-radius: 50%; background: #f7fffff2; box-shadow: 0 4px 20px #0b223759;
+  width: 66px; height: 66px; color: var(--ink); transition: scale .16s, opacity .16s;
+}
+#compare .hs-screen:hover span { background: white; scale: 1.05 }
+#compare .hs-screen svg { width: 32px; height: 32px }
+#compare .playing .hs-screen span, #compare .inspected .hs-screen span { opacity: 0 }
+#compare .hs-controls {
+  display: flex; align-items: center; min-height: 50px; gap: 14px; padding: 4px 17px;
+  font-size: 13px; flex-shrink: 0;
+}
+#compare .hs-controls button { display: grid; place-items: center; width: 30px; height: 36px }
+#compare .hs-controls button:hover { color: #53e3cb }
+#compare .hs-seek { appearance: none; flex: 1; min-width: 35px; height: 28px; width: 100% }
+#compare .hs-seek::-webkit-slider-runnable-track { height: 4px; border-radius: 3px; background: linear-gradient(to right, #57ddc3 var(--played),#48606f var(--played)) }
+#compare .hs-seek::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 100%; background: #fff; margin-top: -4px }
+#compare .hs-seek::-moz-range-track { background: #48606f; height: 4px }
+#compare .hs-seek::-moz-range-progress { background: #57ddc3; height: 4px }
+#compare .hs-seek::-moz-range-thumb { border: none; width: 12px; height: 12px; border-radius: 50%; background: white }
+#compare .hs-controls output { font-variant-numeric: tabular-nums; white-space: nowrap; color: #e6eff6 }
+#compare .hs-controls select { background: #203648; font-weight: 600; text-align: center; border-radius: 5px; padding: 4px; color-scheme: dark }
+#compare .hs-deck:fullscreen .hs-screen { min-height: 0 }
+#compare .hs-deck:fullscreen video { height: 100%; max-height: calc(100vh - 50px) }
+#compare .hs-switch { grid-area: switch; margin: 23px 23px 0 }
+#compare .hs-stats { grid-area: stats; display: flex; flex-direction: column; padding: 0 24px 19px }
+#compare .hs-total, #compare .hs-line, #compare .hs-plot div, #compare .hs-caption {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+#compare .hs-total { margin: 15px 0; line-height: 1.15 }
+#compare .hs-total strong {
+  color: var(--ink); font: 650 clamp(40px,4.5cqw,59px)/1.12 system-ui,sans-serif; letter-spacing: -.055em;
+}
+#compare .hs-total small { font-size: .59em; color: var(--sea); letter-spacing: -.035em }
+#compare .hs-total span { color: var(--dim); font-size: 13px; text-align: right; line-height: 1.6 }
+#compare .hs-line { color: var(--ink); font-size: 14px; margin: 9px 0 }
+#compare .hs-line b { font-weight: 620; color: var(--ink) }
+#compare .hs-line .hs-before, #compare .hs-line .hs-after { color: var(--before); font-weight: 600 }
+#compare .hs-line .hs-after { color: var(--after) }
+#compare .hs-line span:first-child::before {
+  display: inline-block; background: currentColor; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; content: "";
+}
+#compare .hs-plot { margin: auto 0 13px; padding-top: 8px; color: var(--dim); font-size: 12px; cursor: crosshair }
+#compare .hs-plot svg { height: clamp(78px,8.4cqw,112px); width: 100%; overflow: visible; fill: none }
+#compare .hs-plot path, #compare .hs-plot polyline { stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke }
+#compare .hs-plot .hs-before { stroke: var(--before) }
+#compare .hs-plot .hs-after { stroke: var(--after) }
+#compare .hs-plot .hs-delta { stroke: var(--after); stroke-width: 1.6 }
+#compare .hs-plot .hs-rules { stroke: var(--border); stroke-width: 1 }
+#compare .hs-plot .hs-guide { stroke: #92a8b2; stroke-dasharray: 4 4; stroke-width: 1 }
+#compare .hs-plot .hs-cursor { stroke: #203648; stroke-width: 1.4 }
+#compare .hs-plot circle { fill: var(--after); stroke: white }
+#compare .hs-jump {
+  background: #ecf7f5; color: #00675c; font-weight: 600; border-radius: 7px;
+  font-size: 14px; min-height: 40px; width: 100%;
+}
+#compare .hs-jump:hover { background: #d5ede9 }
+#compare .hs-caption { gap: 20px; font-size: 13px; margin: 14px 0 0; line-height: 1.7; color: var(--dim) }
+#compare .hs-caption a { white-space: nowrap; color: var(--sea); text-decoration: none }
+#compare .hs-error { font-size: 14px; color: #9d3710 }
+@container (max-width: 1060px) {
+  #compare .hs-switch { margin: 14px 15px 0 }
+  #compare .hs-stats { padding: 0 16px 14px }
+  #compare .hs-total { margin: 8px 0 }
+  #compare .hs-plot { margin-bottom: 8px; padding-top: 2px }
+  #compare .hs-line { margin: 5px 0; font-size: 13px }
+  #compare .hs-tasks button { font-size: 15px; gap: 9px; padding-right: 10px }
+  #compare .hs-tasks img { width: 53px; height: 44px }
+  #compare .hs-contacts button { padding-inline: 10px }
+}
+@container (max-width: 930px) {
+  #compare .hs-grid { grid-template-columns: minmax(0,1fr); grid-template-areas:"switch" "film" "stats" }
+  #compare .hs-switch { margin: 10px 12px; justify-self: center }
+  #compare .hs-switch button { padding: 6px 32px }
+  #compare .hs-stats {
+    padding: 12px 18px; display: grid; grid-template-columns: minmax(230px,1fr) minmax(200px,1.15fr);
+    column-gap: 32px; grid-template-areas: "value plot" "jump plot"; align-items: center;
+  }
+  #compare .hs-values { grid-area: value }
+  #compare .hs-plot { grid-area: plot; margin: 0 }
+  #compare .hs-plot svg { height: 114px }
+  #compare .hs-jump { grid-area: jump; margin-top: 6px; min-height: 34px }
+}
+@container (max-width: 700px) {
+  #compare .hs-tabs { flex-direction: column; gap: 12px; margin-bottom: 12px }
+  #compare .hs-tasks, #compare .hs-contacts { width: 100% }
+  #compare .hs-tasks button { flex: 1; flex-direction: column; gap: 6px; padding: 5px 4px 7px; text-align: center }
+  #compare .hs-tasks img { width: 100%; height: clamp(52px,15cqw,86px); object-position: center 45% }
+  #compare .hs-tasks small { font-size: 11px; margin: 0 }
+  #compare .hs-tasks button span { font-size: 14px }
+  #compare .hs-switch { width: 100%; margin: 0; padding: 0; border-radius: 0; background: white }
+  #compare .hs-switch button { border-radius: 0; padding: 10px }
+  #compare .hs-stats { column-gap: 16px }
+  #compare .hs-screen span { width: 44px; height: 44px }
+  #compare .hs-screen svg { width: 23px; height: 23px }
+  #compare .hs-caption { align-items: baseline; gap: 10px; font-size: 12px }
+  #compare .hs-controls { min-height: 43px; padding: 2px 7px; gap: 7px; font-size: 12px }
+}
+@container (max-width: 530px) {
+  #compare .hs-grid { border-radius: 10px }
+  #compare .hs-stats { display: flex; padding: 10px 16px 14px; align-items: stretch }
+  #compare .hs-total { margin-top: 3px }
+  #compare .hs-plot { margin: 11px 0 4px }
+  #compare .hs-plot svg { height: 88px }
+  #compare .hs-controls select { padding: 3px }
+  #compare .hs-line { font-size: 14px }
+}
+@media print { #compare .hs-grid { display: block } #compare :is(.hs-controls,.hs-switch,.hs-tasks,.hs-plot,.hs-jump,.hs-screen span,.hs-caption) { display: none } }

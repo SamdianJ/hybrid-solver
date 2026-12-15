@@ -8,6 +8,18 @@ G1 双手托起最后一只碗时，桌上已经叠好了四只。看起来只�
 
 我们想知道，在一台笔记本上，**能否让这套仿真跟上 200 Hz 控制器，同时保留每 0.5 ms 一次的碰撞检测和动力学求解？**
 
+## 三个场景的实测视频
+
+[![三段水弹性接触实测回放，左侧优化前，右侧优化后](replays/overview.gif)](https://samdianj.github.io/hybrid-solver/blog/#compare)
+
+| 水弹性接触 | 完整循环耗时 | 并排播放 |
+|---|---:|---|
+| 双手叠碗 | 77.72 → 22.62 s | [看速度](https://samdianj.github.io/hybrid-solver/blog/?task=bowls&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/blog/?task=bowls&contact=hydro&view=sync#compare) |
+| 原位旋拧 | 41.30 → 19.87 s | [看速度](https://samdianj.github.io/hybrid-solver/blog/?task=l1&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/blog/?task=l1&contact=hydro&view=sync#compare) |
+| 取料装配 | 43.28 → 23.72 s | [看速度](https://samdianj.github.io/hybrid-solver/blog/?task=l2&contact=hydro&view=wall#compare) · [看动作](https://samdianj.github.io/hybrid-solver/blog/?task=l2&contact=hydro&view=sync#compare) |
+
+左侧为优化前，右侧为优化后。速度模式按实测控制周期计时，先完成的一侧停在终态。动作模式对齐仿真时刻，直接比较视频中的两条轨迹。两侧各取三轮中 RTF 居中的一次。还可切换 SDF 和凸分解。[全部 MP4 与误差口径](replays/README.md)
+
 ## 三项任务，共用一份时间预算
 
 我们让固定站姿的 Unitree G1 做三项桌面操作。控制器只驱动机器人关节。螺母旋入多深、手指松开后碗落在哪里，都由接触和动力学决定。

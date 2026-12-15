@@ -4,6 +4,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>刚体求解器的场景级优化与单环境实时性 · Hybrid Solver</title>
+<link rel="stylesheet" href="../replays/player.css">
+<link rel="icon" href="../../mark.svg" type="image/svg+xml">
+<script src="../replays/runs.js" defer></script>
+<script src="../replays/player.js" defer></script>
 <style>
 :root{color-scheme:light;--ink:#172f46;--teal:#006f69;--muted:#506679;--line:#d9e2e6;--paper:#fff}
 *{box-sizing:border-box}html{scroll-padding-top:1.5rem}body{color:#22384a;background:var(--paper);margin:0;font:17px/1.94 system-ui,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
@@ -49,12 +53,18 @@ footer{border-top:1px solid var(--line);margin-top:4em;padding-top:2em;padding-b
   .scroll:has(table:not(.prose))::before{content:"表格可左右滑动";font-size:13px;color:var(--muted)}
 }
 @media print{body{font-size:10pt}main{display:block;padding:0}details,nav,footer,header{display:none}h1{font-size:22pt}h2,h3{break-after:avoid}figure,.scroll,.figure,.equation{break-inside:avoid;overflow:visible}.figure img,.equation img{max-width:100%;min-width:0}table{font-size:8pt;white-space:normal}th,td{padding:5px;color:var(--ink);border-bottom:1px solid #aaa}pre{white-space:pre-wrap;color:var(--ink)}a{color:inherit}.caption{break-before:avoid}}
+#compare{margin:28px 0 10px}.clip-note{font-size:14px;line-height:1.85;color:#506474;margin:12px 0 24px}
 </style>
-<header><div><div><b>Hybrid Solver</b><span>研究笔记　/　方法篇</span></div><a href="https://github.com/SamdianJ/hybrid-solver">GitHub 仓库 ↗</a></div></header>
-<main><nav aria-label="文章目录"><b>本文目录</b><a href="#s1"><span>01</span>场景级优化方法</a><a href="#s2"><span>02</span>任务与测量协议</a><a href="#s3"><span>03</span>瓶颈与同几何基线</a><a href="#s4"><span>04</span>结构预计算与并行</a><a href="#s5"><span>05</span>接触归约与神经模型</a><a href="#s6"><span>06</span>摆位配对与失败复测</a><a href="#s7"><span>07</span>真实时钟下的延迟</a><a href="#s8"><span>08</span>结论与复算</a></nav><details><summary>本文目录</summary><a href="#s1"><span>01</span>场景级优化方法</a><a href="#s2"><span>02</span>任务与测量协议</a><a href="#s3"><span>03</span>瓶颈与同几何基线</a><a href="#s4"><span>04</span>结构预计算与并行</a><a href="#s5"><span>05</span>接触归约与神经模型</a><a href="#s6"><span>06</span>摆位配对与失败复测</a><a href="#s7"><span>07</span>真实时钟下的延迟</a><a href="#s8"><span>08</span>结论与复算</a></details><article><h1 id="top">刚体求解器的场景级优化与单环境实时性</h1>
+<header><div><div><a href="../../index.html" style="text-decoration:none"><b>← Hybrid Solver</b></a><span>研究笔记　/　方法篇</span></div><a href="https://github.com/SamdianJ/hybrid-solver">GitHub 仓库 ↗</a></div></header>
+<main><nav aria-label="文章目录"><b>本文目录</b><a href="#compare"><span>▶</span>对比视频</a><a href="#s1"><span>01</span>场景级优化方法</a><a href="#s2"><span>02</span>任务与测量协议</a><a href="#s3"><span>03</span>瓶颈与同几何基线</a><a href="#s4"><span>04</span>结构预计算与并行</a><a href="#s5"><span>05</span>接触归约与神经模型</a><a href="#s6"><span>06</span>摆位配对与失败复测</a><a href="#s7"><span>07</span>真实时钟下的延迟</a><a href="#s8"><span>08</span>结论与复算</a></nav><details><summary>本文目录</summary><a href="#compare"><span>▶</span>对比视频</a><a href="#s1"><span>01</span>场景级优化方法</a><a href="#s2"><span>02</span>任务与测量协议</a><a href="#s3"><span>03</span>瓶颈与同几何基线</a><a href="#s4"><span>04</span>结构预计算与并行</a><a href="#s5"><span>05</span>接触归约与神经模型</a><a href="#s6"><span>06</span>摆位配对与失败复测</a><a href="#s7"><span>07</span>真实时钟下的延迟</a><a href="#s8"><span>08</span>结论与复算</a></details><article><h1 id="top">刚体求解器的场景级优化与单环境实时性</h1>
 <p class="subtitle"><em>从接触几何、求解器预计算到神经动力学，基于 G1 双手叠碗与螺纹装配的对照实验</em></p>
 <p class="lead">为什么一段 24.6 秒的仿真能在 22.62 秒内算完，接上 200 Hz 控制时钟以后，却有超过三分之一的周期来不及交付？这两个数字都来自 G1 + Wuji 的水弹性叠碗，使用同一配置，分别测量连续运行和按时钟运行。两者的差距决定了应该优化哪一段计算。</p>
 <p class="abstract"><strong>摘要</strong>　本文先梳理刚体仿真中可利用的场景结构，再比较三项操作任务与三种接触表示。保留 0.5 ms 物理步长、每步刷新碰撞、保留碰撞管线输出的全部接触时，九组配置的完整循环提速为 <strong>1.57–4.84 倍</strong>。水弹性叠碗的实时倍数从 <strong>0.317× 提至 1.087×</strong>。在 16 个额外摆位中，附加自适应接触归约使最慢一秒达到 0.8× 的摆位从 7 个增至 16 个，同时增大了全部 16 个摆位的搬运轨迹偏差。学习选择热启动比直接回归加速度有效，替代自由动力学的 FlashNeRD 在本机单环境中未取得端到端加速。下文给出各项比较的对照、失效案例与复算方法。</p>
+<section id="compare" aria-label="三项任务的实测视频对比">
+  <p>两侧按独立运行的实测轨迹回放。<a href="https://samdianj.github.io/hybrid-solver/#compare">在线切换场景与接触模型 ↗</a></p>
+  <a href="../replays/bowls-hydro-wall.mp4">双手叠碗</a> · <a href="../replays/l1-hydro-wall.mp4">原位旋拧</a> · <a href="../replays/l2-hydro-wall.mp4">取料装配</a>
+</section>
+<p class="clip-note">两侧分别取三轮中 RTF 居中的一次，步长均为 0.5 ms。动作对齐模式直接比较这两次运行。叠碗的 RMS 差只计搬运窗口，曲线显示全程五只碗中最大的碗心位置差。<a href="../../index.html#results">查看九组数据</a> · <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/blog/replays/README.md">视频口径与复算</a></p>
 <h2 id="s1">1　刚体仿真中哪些量值得复用</h2>
 <h3>1.1　先区分物理模型、数值算法与执行方式</h3>
 <p>考虑一个物理子步。固定当前广义位置和速度，记广义惯量为 M，无约束加速度为 a₀，第 i 个约束块的雅可比为 Jᵢ，参考加速度为 bᵢ。把柔性约束的代价记为 φᵢ，可以用下面的简化形式理解 MuJoCo 原始空间里的求解问题。</p>
@@ -319,7 +329,7 @@ footer{border-top:1px solid var(--line);margin-top:4em;padding-top:2em;padding-b
 </div><p class="caption"><em>表 2　前两行保留所有原生接触，第三行改变约束集合。<code>patchCheck</code> 与 <code>pipelineBaseCheck</code> 的执行参数相同，分批测出的中位数却分别为 1.180 和 1.067。若跨批直接用 1.122 对比 1.180，甚至会得到与同期对照相反的方向。</em></p>
 <h3>4.3　另一种分工是 GPU 找接触，CPU 解约束</h3>
 <p>87 维的线性系统很小，碰撞却要检查大量空间单元。<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/flash_hybrid.py">CPU/GPU 混合实验</a>让 GPU 运行 Newton 碰撞与接触转换，CPU 同时用 MuJoCo 计算自由动力学。读回新接触后，CPU 通过 <code>mj_addContact</code> 构造约束，更新参考速度，完成求解与积分。整条路径使用解析动力学。</p>
-<p>默认摆位的<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/blog/README.md">早期单次对照</a>中，MJWarp 参考为 0.306×，混合路径加固定归约、显式几何对和稠密雅可比后达到 0.816×，控制周期 P95 仍为 9.16 ms。两侧还改变了接触数、数值精度与求解设置。2.66 倍描述整套组合，单独更换 CPU 后端的净收益尚未测出。</p>
+<p>默认摆位的<a href="../index.html">早期单次对照</a>中，MJWarp 参考为 0.306×，混合路径加固定归约、显式几何对和稠密雅可比后达到 0.816×，控制周期 P95 仍为 9.16 ms。两侧还改变了接触数、数值精度与求解设置。2.66 倍描述整套组合，单独更换 CPU 后端的净收益尚未测出。</p>
 <h2 id="s5">5　接触归约、神经热启动与 FlashNeRD</h2>
 <p>三条路线改变的是三个不同的量。接触归约改变约束集合。神经热启动只改迭代起点。FlashNeRD 预测的是机器人在接触反馈之前的自由运动。以下用同一水弹性叠碗场景分别检验。</p>
 <h3>5.1　用合力与力矩约束接触归约</h3>
@@ -562,6 +572,6 @@ python realtime.py article_reduce bowls --mode hydro --seed 3 --baked --cache-pa
 python rt_pace.py article_clock bowls --mode hydro --seed 3 --fixed-rt --target 1 --no-progress
 python rt_pace.py article_quick bowls --mode hydro --seed 3 --low-latency --target 1 --no-progress
 </code></pre>
-<p>仓库提供<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/profiling/README.md">初始剖析</a>、<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/measurements.csv">逐轮记录</a>、<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/alternatives.csv">额外实现</a>、<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/paced.csv">按时钟记录</a>、<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/verified.json">验收摘要</a>与<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/blog/methods/reproduce.py">图表脚本</a>。归档计时支持复算速度和按期率。原始多 GB 轨迹保存在实验机，独立重做几何和力学验收需要生成相应轨迹。另见<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/blog/README.md">工程篇</a>与<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/DETAILS.md">完整消融实验</a>。</p></article></main>
-<footer><a href="https://github.com/SamdianJ/hybrid-solver/blob/main/blog/README.md">阅读工程篇 ↗</a><a href="#top">返回文首 ↑</a></footer>
+<p>仓库提供<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/profiling/README.md">初始剖析</a>、<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/measurements.csv">逐轮记录</a>、<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/alternatives.csv">额外实现</a>、<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/paced.csv">按时钟记录</a>、<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/verified.json">验收摘要</a>与<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/blog/methods/reproduce.py">图表脚本</a>。归档计时支持复算速度和按期率。原始多 GB 轨迹保存在实验机，独立重做几何和力学验收需要生成相应轨迹。另见<a href="../index.html">工程篇</a>与<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/DETAILS.md">完整消融实验</a>。</p></article></main>
+<footer><a href="../index.html">阅读工程篇 ↗</a><a href="#top">返回文首 ↑</a></footer>
 </html>
