@@ -1,5 +1,6 @@
 """Rebuild the article figures and paired comparisons from committed measurements."""
 
+import argparse
 import csv
 import json
 from io import StringIO
@@ -9,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+ENGLISH = False
 DATA = HERE.parents[1] / "mesh_tasks"
 INK, TEAL, RUST, LIGHT, GRAY = "#172f46", "#007c78", "#c15426", "#dde7ed", "#526879"
 plt.rcParams.update({
@@ -25,24 +27,34 @@ def read(name):
         return list(csv.DictReader(f))
 
 
+def tr(zh, en):
+    return en if ENGLISH else zh
+
+
 def save(fig, name):
     svg = StringIO()
     fig.savefig(svg, format="svg", bbox_inches="tight", pad_inches=0.24, metadata={"Date": None})
-    (HERE / name).write_text(svg.getvalue().replace(" \n", "\n"), encoding="utf-8")
+    folder = HERE.parents[1] / "en/blog/methods" if ENGLISH else HERE
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_text(svg.getvalue().replace(" \n", "\n"), encoding="utf-8")
     plt.close(fig)
 
 
 def profile():
     data = {(r["task"], r["mode"]): r for r in read("profiling/summary.csv") if r["phase"] == "all"}
     fig, ax = plt.subplots(figsize=(11, 5.4))
-    for j, (task, title) in enumerate([("table_bowls", "双手叠碗"), ("sharpa", "原位旋拧"), ("l2", "取料装配")]):
-        for i, (mode, label) in enumerate([("hydro", "水弹性"), ("sdf", "SDF"), ("convex", "凸包")]):
+    tasks = [("table_bowls", tr("双手叠碗", "Bowls")), ("sharpa", tr("原位旋拧", "L1")),
+             ("l2", tr("取料装配", "L2"))]
+    modes = [("hydro", tr("水弹性", "Hydro")), ("sdf", "SDF"), ("convex", tr("凸包", "Convex"))]
+    modules = tr(["碰撞", "求解", "其他"], ["Collision", "Solve", "Other"])
+    for j, (task, title) in enumerate(tasks):
+        for i, (mode, label) in enumerate(modes):
             row = data[task, mode]
             y = 3.5 * j + i
             collision, solver = float(row["collision_pct"]), float(row["solver_pct"])
             left = 0
             for width, color, key in zip([collision, solver, 100 - collision - solver],
-                                         [TEAL, INK, LIGHT], ["碰撞", "求解", "其他"]):
+                                         [TEAL, INK, LIGHT], modules):
                 ax.barh(y, width, left=left, height=.76, color=color, label=key if y == 0 else None)
                 ax.text(left + width / 2, y, f"{width:.1f}", ha="center", va="center",
                         color=INK if color == LIGHT else "white", fontsize=11)
@@ -56,8 +68,8 @@ def profile():
             if failed:
                 ax.text(121, y, "*", va="center", color=RUST)
     ax.legend(ncol=3, loc="lower left", bbox_to_anchor=(.2, 1.046), frameon=False, borderaxespad=0)
-    ax.text(120, -1.22, "GPU μs / 步", ha="right", weight="bold")
-    ax.text(-31, -1.22, "模块占比  /  %", weight="bold")
+    ax.text(120, -1.22, tr("GPU μs / 步", "GPU µs / step"), ha="right", weight="bold")
+    ax.text(-31, -1.22, tr("模块占比  /  %", "GPU time (%)"), weight="bold")
     ax.set(xlim=(-31, 124), ylim=(9.5, -.5))
     ax.axis("off")
     save(fig, "profile.svg")
@@ -94,18 +106,20 @@ def paired(bowls):
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 6.5), sharey=True, gridspec_kw={"wspace": .18})
     for ax, key, title, ticks in [
-        (axes[0], "slowest_second_rtf", "最慢连续一秒的 RTF   /   越大越好", np.arange(.7, 1.01, .05)),
-        (axes[1], "carry_rms_mm", "搬运碗心 RMS 差   /   mm   ·   越小越好", np.arange(0, .41, .1)),
+        (axes[0], "slowest_second_rtf", tr("最慢连续一秒的 RTF   /   越大越好", "Slowest 1 s RTF · higher is better"),
+         np.arange(.7, 1.01, .05)),
+        (axes[1], "carry_rms_mm", tr("搬运碗心 RMS 差   /   mm   ·   越小越好", "Carry RMS (mm) · lower is better"),
+         np.arange(0, .41, .1)),
     ]:
         x, z = column(full, key), column(reduced, key)
         ax.set_title(title, pad=14, loc="left", color=INK, size=13)
         ax.set(yticks=list(seeds), ylim=(316.6, 300.4), xticks=ticks, xlim=(ticks[0]-.01, ticks[-1]+.01))
         ax.grid(axis="x", color=LIGHT)
         ax.hlines(list(seeds), x, z, lw=2, color="#b4c5ce")
-        ax.scatter(x, list(seeds), color=INK, label="保留全部原生接触", zorder=3)
-        ax.scatter(z, list(seeds), marker="D", color=RUST, label="附加自适应归约", zorder=3)
-    axes[0].axvline(.8, ls="--", color=TEAL, lw=1.5, label="0.8× 门槛")
-    axes[0].set_ylabel("初始摆位种子", labelpad=10, color=GRAY)
+        ax.scatter(x, list(seeds), color=INK, label=tr("保留全部原生接触", "All native contacts"), zorder=3)
+        ax.scatter(z, list(seeds), marker="D", color=RUST, label=tr("附加自适应归约", "Adaptive reduction"), zorder=3)
+    axes[0].axvline(.8, ls="--", color=TEAL, lw=1.5, label=tr("0.8× 门槛", "0.8× threshold"))
+    axes[0].set_ylabel(tr("初始摆位种子", "Layout seed"), labelpad=10, color=GRAY)
     fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, loc="upper center",
                bbox_to_anchor=(.5, .055), ncol=3)
     save(fig, "paired.svg")
@@ -138,11 +152,14 @@ def deadlines():
             ax.grid(color=LIGHT)
             ax.set_ylabel("ms", rotation=0, labelpad=17, va="center", color=GRAY)
             steps = [10, 6, 4][i]
-            ax.set_title(f"{steps} 子步   ·   {5 / steps:.3f} ms / 步", loc="left",
+            ax.set_title(tr(f"{steps} 子步   ·   {5 / steps:.3f} ms / 步",
+                            f"{steps} steps   ·   {5 / steps:.3f} ms / step"), loc="left",
                          color=color, fontsize=13, weight="bold")
-            ax.set_title(f"{np.count_nonzero(late):,} 次超时     按期 {100*np.mean(late == 0):.2f}%"
-                         f"     最大延迟 {late.max():.2f} ms", loc="right", color=GRAY, fontsize=11)
-    axes[-1].set_xlabel("仿真时间  /  s", color=GRAY)
+            misses, on_time = np.count_nonzero(late), 100*np.mean(late == 0)
+            summary = tr(f"{misses:,} 次超时     按期 {on_time:.2f}%     最大延迟 {late.max():.2f} ms",
+                         f"{misses:,} late     {on_time:.2f}% on time     Max lag {late.max():.2f} ms")
+            ax.set_title(summary, loc="right", color=GRAY, fontsize=11)
+    axes[-1].set_xlabel(tr("仿真时间  /  s", "Simulated time (s)"), color=GRAY)
     save(fig, "deadlines.svg")
 
 
@@ -190,6 +207,11 @@ def tables(rows, bowls):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--english", action="store_true", help="Write figures for the English article")
+    ENGLISH = parser.parse_args().english
+    if ENGLISH:
+        plt.rcParams["font.family"] = ["DejaVu Sans"]
     measurements = read("realtime/measurements.csv")
     hydro = {(r["trial"], int(r["seed"])): r for r in measurements
              if r["task"] == "bowls" and r["mode"] == "hydro"}

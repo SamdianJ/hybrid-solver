@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="What we measured with MuJoCo, MJWarp and a hybrid CPU/GPU solver in a single environment">
+  <title>Simulating G1 bowl stacking in 22.62 seconds, down from 77.72 · Hybrid Solver</title>
+  <link rel="canonical" href="https://samdianj.github.io/hybrid-solver/en/blog/">
+  <link rel="alternate" hreflang="zh-CN" href="https://samdianj.github.io/hybrid-solver/blog/">
+  <link rel="alternate" hreflang="en" href="https://samdianj.github.io/hybrid-solver/en/blog/">
+  <link rel="icon" href="../../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="article.css">
+  <link rel="stylesheet" href="../../blog/replays/player.css?v=2">
+  <script src="../../blog/replays/runs.js" defer></script>
+  <script src="../../blog/replays/labels.js" defer></script>
+  <script src="../../blog/replays/player.js?v=2" defer></script>
+</head>
+<body>
+<header>
+  <div>
+    <div><a href="../index.html"><b>← Hybrid Solver</b></a><span>Research notes / Engineering</span></div>
+    <a class="language" lang="zh-CN" hreflang="zh-CN" href="../../blog/index.html">中文</a>
+    <a href="https://github.com/SamdianJ/hybrid-solver">GitHub ↗</a>
+  </div>
+</header>
+<main>
+<nav aria-label="On this page">
+<b>On this page</b>
+<a href="#compare"><span>▶</span>Replays</a>
+<a href="#part1"><span>01</span>Tasks and timing</a>
+<a href="#part2"><span>02</span>Profiling</a>
+<a href="#part3"><span>03</span>Thread geometry</a>
+<a href="#part4"><span>04</span>Hybrid Solver</a>
+<a href="#part5"><span>05</span>MJWarp</a>
+<a href="#part6"><span>06</span>Nine comparisons</a>
+<a href="#part7"><span>07</span>Control latency</a>
+<a href="methods/index.html"><span>↗</span>Methods article</a>
+</nav>
+<details>
+<summary>On this page</summary>
+<a href="#compare"><span>▶</span>Replays</a>
+<a href="#part1"><span>01</span>Tasks and timing</a>
+<a href="#part2"><span>02</span>Profiling</a>
+<a href="#part3"><span>03</span>Thread geometry</a>
+<a href="#part4"><span>04</span>Hybrid Solver</a>
+<a href="#part5"><span>05</span>MJWarp</a>
+<a href="#part6"><span>06</span>Nine comparisons</a>
+<a href="#part7"><span>07</span>Control latency</a>
+<a href="methods/index.html"><span>↗</span>Methods article</a>
+</details>
+<article><h1 id="top">Simulating G1 bowl stacking in 22.62 seconds, down from 77.72</h1>
+<p class="subtitle">What we measured with MuJoCo, MJWarp and a hybrid CPU/GPU solver in a single environment</p>
+<p class="lead">By the time the G1 lifts the last bowl, four are already stacked on the table. Only the bowl in the robot’s hands seems to move, yet the simulator keeps solving for the forces between the four below it. When the hands let go, the impact travels down the stack. Removing a few contact points saves time. It can also change how far the bottom bowl bounces.</p>
+<p><strong>Can a laptop keep up with a 200 Hz controller while detecting collisions and solving the dynamics every 0.5 ms?</strong></p>
+<section id="compare" aria-label="Paired speed and motion replays">
+  <p>Enable JavaScript to change tasks and contact models. These hydroelastic videos have Chinese labels.</p>
+  <a href="../../blog/replays/bowls-hydro-wall.mp4">Bowl stacking</a> ·
+  <a href="../../blog/replays/l1-hydro-wall.mp4">In-place threading</a> ·
+  <a href="../../blog/replays/l2-hydro-wall.mp4">Pick and thread</a>
+</section>
+<p>Pause the hydroelastic stacking replay at <a href="index.html?task=bowls&amp;contact=hydro&amp;view=wall&amp;t=22.64#compare">22.64 s of wall time</a>. The right side has finished stacking all five bowls. The left has advanced just 8.640 seconds. Now align the clocks at <a href="index.html?task=bowls&amp;contact=hydro&amp;view=sync&amp;t=23.52#compare">23.520 s of simulation time</a>. As the last bowl falls, its center is 89.0 mm high on the left and 86.3 mm on the right.</p>
+<p class="clip-note">The left and right sides show the median-RTF baseline and optimized runs out of three trials each, both at 0.5 ms per step. Motion compares those two runs directly. For stacking, RMS covers only the bowl being carried during transport. The plot shows the largest offset among all five bowl centers over the entire run. <a href="../index.html#results">All nine comparisons</a> · <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/README.en.md#replay-timing">Timing and replay data</a></p>
+<details>
+  <summary>See the first carry from two camera angles</summary>
+  <img src="carry.png" alt="Wide and close-up views of the G1 supporting the turquoise bowl with both hands" loading="lazy">
+  <p class="caption">The first carry with SDF contact in the default layout.</p>
+</details>
+<h2 id="part1">Three tasks on the same time budget</h2>
+<p>A Unitree G1 in a fixed stance performs three tabletop tasks. The controller drives only the robot’s joints. Contact and dynamics determine how far the nut advances and where a released bowl lands.</p>
+<div class="scroll" tabindex="0"><table class="prose">
+<thead>
+<tr>
+<th>Task</th>
+<th>Motion</th>
+<th>Success criteria</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/SHARPA.md">L1 · In-place threading</a> · 22.4 s</td>
+<td data-heading="Motion">The left Sharpa hand repeatedly pinches, turns and releases an M20 nut. A passive guide keeps the axes aligned while leaving rotation and axial travel independent.</td>
+<td data-heading="Success criteria">Complete 14 grasp–release cycles and advance 4.6–6.0 mm.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/L2.md">L2 · Pick and thread</a> · 24.8 s</td>
+<td data-heading="Motion">Pick up a free, six-degree-of-freedom nut, carry it over the bolt, align it and turn it onto the thread.</td>
+<td data-heading="Success criteria">Pick up and align the nut, retain thread support through all 14 releases and advance 4.6–6.5 mm.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/G1_BOWLS.md">Bowl stacking</a> · 24.6 s</td>
+<td data-heading="Motion">Two Wuji hands move four 0.5 kg bowls, one at a time, onto a fifth.</td>
+<td data-heading="Success criteria">Verify a two-handed grasp, full release and stacking on every cycle. Each bowl must drift less than 2 mm in the final 0.25 s.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Both assembly tasks also require more than two full turns and an average lead of 2.5 ± 0.25 mm per revolution over the last seven cycles. A nut that spins in place fails even if it turns enough times.</p>
+<p>We run each task with convex decomposition, signed distance fields (SDF) and hydroelastic contact. Newton detects collisions and generates contacts. In the baseline, MuJoCo Warp (MJWarp) solves constraints on the GPU and integrates with <code>implicitfast</code>. We care about <strong>how long one environment takes to return a control update</strong>, so the timer includes command generation, physics and state readback.</p>
+<p>The controller updates every 5 ms. Ten physics steps have to fit inside that interval, leaving <strong>500 µs per step</strong> on average, including control, transfers, synchronization and readback. The real-time factor (RTF) is simulated duration divided by elapsed wall time. At 1×, one simulated second takes one real second. We exclude model building, offline planning, compilation, graph capture, file writes and rendering.</p>
+<h2 id="part2">Two bottlenecks in the first profile</h2>
+<p>Seven of the <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/profiling/README.md">nine initial profiles</a> passed. The table reports full-loop RTF for all nine, including the failures.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th style="text-align:right">Original CoACD</th>
+<th style="text-align:right">SDF</th>
+<th style="text-align:right">Hydroelastic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1 threading</td>
+<td style="text-align:right">0.233, jammed</td>
+<td style="text-align:right">0.767</td>
+<td style="text-align:right">0.566</td>
+</tr>
+<tr>
+<td>L2 pick and thread</td>
+<td style="text-align:right">0.307, dropped nut</td>
+<td style="text-align:right">0.646</td>
+<td style="text-align:right">0.574</td>
+</tr>
+<tr>
+<td>Bowl stacking</td>
+<td style="text-align:right">0.353</td>
+<td style="text-align:right">0.428</td>
+<td style="text-align:right">0.308</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>The convex assembly tasks had a geometry problem.</strong> Collision detection took 78.3% of GPU time in L1 and 73.5% in L2. L1 turned only 0.795 revolutions. In L2 the nut fell after the first release. Once it fell, the remaining cycles skipped the very contacts that make threading expensive. A speedup relative to that run would compare different workloads.</p>
+<p><strong>Constraint solving dominated hydroelastic stacking.</strong> The GPU alone took 1,547 µs per step. The solver accounted for 49.5% and collision detection for 27.7%. As contacts rose from 20–49 points to at least 200, the median cost of an iteration rose from about 95 µs to 175 µs. The mean iteration count also rose from 2.3 to 3.8. Dense contact made each iteration more expensive and often required more of them.</p>
+<p>How far could solver optimization alone take us? Even a free constraint solve would leave about <strong>781 µs of GPU work per step</strong> at the same cost for everything else. Hitting 500 µs required changes to collision detection and data movement as well.</p>
+<h2 id="part3">Make the threads fit first</h2>
+<p>We sampled poses along an SDF trajectory that successfully threaded the nut, then tested two sets of convex hulls at those same poses. The original CoACD representation used 180 pieces per part. Some bridged the thread grooves. Sweeping along the thread profile gave us 117 pieces per part and reduced maximum penetration in the sampled L2 poses from 0.238 mm to 0.004 mm. For the bowls, 169 convex pieces follow the inner wall, outer wall and rolled rim to preserve the cavity.</p>
+<p>We then precomputed the projection interval of each hull along several directions. If those bounds prove that two hulls are far enough apart, we skip the narrow-phase test. Otherwise we run the original GJK algorithm. A 2 µm margin initially missed near contacts reported by Newton. Including shape inflation and solver tolerances raised the margin to 110 µm. In the <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/convex_notes.md">candidate-pair experiment</a>, the average candidate count for segmented L2 threads fell from 272 to 40.</p>
+<p>We account for the geometry correction separately. Both sides of the convex speed comparisons below use the same <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/convex_notes.md">segmented threads</a> and <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/convex_bowl_notes.md">annular bowl hulls</a>. That gives us a baseline that completes the task.</p>
+<h2 id="part4">Hybrid Solver puts collision detection on the GPU and the solve on the CPU</h2>
+<p>The stacking scene has 57 robot joints. Five free bowls add 30 velocity degrees of freedom. The GPU can search many voxels in parallel, but the final system has only 87 degrees of freedom. We tried finding contacts on the GPU while the CPU computed how the bodies would move without contact forces.</p>
+<p>Each 0.5 ms physics step proceeds in three stages.</p>
+<ol>
+<li><strong>Run collision detection and free dynamics concurrently.</strong> The GPU receives the current poses and velocities, runs Newton’s hydroelastic collision pipeline and converts the contacts for MJWarp. CPU MuJoCo computes kinematics, actuator forces and free acceleration.</li>
+<li><strong>Generate contacts once.</strong> We disable geometric collision detection on the CPU. The GPU packs contact positions, frames, distances, friction and constraint parameters for transfer. The CPU injects them with <code>mj_addContact</code>, rebuilds the constraints and updates reference velocities.</li>
+<li><strong>Finish the step on the CPU.</strong> MuJoCo solves the constraints in double precision, integrates implicitly and produces poses and velocities for the next step. Every copy and wait counts toward wall time.</li>
+</ol>
+<p>The <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/flash_hybrid.py">hybrid path</a> uses analytical dynamics throughout. It shares code with the FlashNeRD experiment and runs without network predictions. Integration required checks on inertia, centers of mass, quaternion ordering and velocity conventions. One subtlety lies in stage two. The new contacts have yet to arrive when the CPU computes free dynamics, so we must recompute reference velocities for those constraints after injection. See the <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/flash_native.py">native MuJoCo interface</a>.</p>
+<h3>The hybrid path took 30.16 seconds for 24.6 seconds of motion</h3>
+<p>These <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/flash_notes.md">early single runs</a> used the default layout. Every configuration completed all four carries. Fixed reduction combines some contacts with similar directions on the same body pair. Explicit routing lists the shape pairs to check in advance.</p>
+<div class="scroll" tabindex="0"><table class="wrap">
+<thead>
+<tr>
+<th>Configuration</th>
+<th style="text-align:right">Wall time</th>
+<th style="text-align:right">RTF</th>
+<th style="text-align:right">Bowl-center RMS during carry</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MJWarp reference, all contacts</td>
+<td style="text-align:right">80.38 s</td>
+<td style="text-align:right">0.306</td>
+<td style="text-align:right">Reference</td>
+</tr>
+<tr>
+<td>Hybrid, fixed reduction</td>
+<td style="text-align:right">34.53 s</td>
+<td style="text-align:right">0.712</td>
+<td style="text-align:right">0.318 mm</td>
+</tr>
+<tr>
+<td>Add explicit routing, sparse Jacobian</td>
+<td style="text-align:right">33.35 s</td>
+<td style="text-align:right">0.738</td>
+<td style="text-align:right">0.318 mm</td>
+</tr>
+<tr>
+<td>Same routing and reduction, dense Jacobian</td>
+<td style="text-align:right"><strong>30.16 s</strong></td>
+<td style="text-align:right"><strong>0.816</strong></td>
+<td style="text-align:right"><strong>0.288 mm</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The dense variant performed 49,200 collision updates and reduced the mean number of contacts from 131.14 to 41.73 per step. No constraint island needed more than 12 iterations out of a possible 30. There were no solver warnings. The entire configuration ran <strong>2.66× faster</strong> than its reference. Contact count, matrix representation and backend all changed together. CPU and GPU precision and convergence settings also differed, so this comparison cannot isolate the effect of the CPU.</p>
+<p>Even so, 76.9% of the control cycles exceeded 5 ms. The 95th percentile reached 9.16 ms. The bowl centers tracked closely during transport, yet the full orientation RMS difference across all five bowls reached 10.02°, including spin about each bowl’s axis. Center trajectories alone understate that difference.</p>
+<p>We also kept every contact on the hybrid path for both assembly tasks. L1 and L2 completed all 14 releases. Mean lead over the second half was 2.5000 and 2.4992 mm per revolution, respectively. Other GPU processes were active during those runs, so we use them only to check the physics.</p>
+<h2 id="part5">Back to MJWarp with every contact intact</h2>
+<p>Hybrid required one cross-device synchronization per physics step. We returned to MJWarp to keep the native contacts and synchronize once per control cycle.</p>
+<p><strong>Keep intermediate states on the GPU.</strong> A single CUDA Graph runs ten substeps with the same command. Two GPU streams start from the same state. One generates contacts and the other computes free dynamics. Constraint assembly waits for both. This schedule works because the joint servos in these scenes can compute free dynamics without reading contacts.</p>
+<p><strong>Reuse structure and recompute values.</strong> A finger stays attached to the same arm as the pose changes. We can schedule elimination in the mass matrix and list the joint columns that each body pair might touch in its contact Jacobian. At each step we fill in the values for the current pose. During the solve, grouping the three constraint rows of a contact lets us accumulate generalized force and the Hessian together, reducing repeated reads and kernel launches.</p>
+<p><strong>Warm-start from the last control cycle.</strong> The robot receives one new command every ten physics steps. We add the contact correction from the same substep of the previous cycle to the current free acceleration.</p>
+<pre><code class="language-text">initial acceleration = current free acceleration
+                     + (solved acceleration − free acceleration) from ten steps ago
+</code></pre>
+<p>We skip this extrapolation when the number of constraint rows changes abruptly. For nearly stationary bowls, we also use the negative of the previous step’s acceleration as an initial guess. The solver still checks convergence. Across <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/methods.json">the same 1,630 states</a>, the native warm start took 4.34 iterations on average. The periodic residual took 3.51, falling to 3.13 with the stationary-bowl rule. Direct neural prediction took 6.78. This result led us to the analytical warm start for the fixed-step configuration.</p>
+<p><strong>Cache the search region and overlap independent work.</strong> The relative motion of two nested bowls is small. We cache the voxels that may need checking again. All five bowls share one SDF. When relative motion exceeds a 40 µm guard band we revert to a full search. We recompute contact positions, normals and pressures every step. We also batch control reads and writes. Within a cycle, exporting the current state overlaps with free dynamics for the following substep. At the end of step ten we wait for the next command to avoid advancing under stale control.</p>
+<p>The table shows measured stages for hydroelastic stacking in the default layout. Each row gives the median of three independent runs. The rows combine several changes, and contact trajectories and hardware load can also affect the differences between rows.</p>
+<div class="scroll" tabindex="0"><table class="wrap">
+<thead>
+<tr>
+<th>Changes added at each stage</th>
+<th style="text-align:right">RTF</th>
+<th style="text-align:right">Mean full-loop time per step</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fresh</code> · Remeasured baseline with identical geometry</td>
+<td style="text-align:right">0.317</td>
+<td style="text-align:right">1,580 µs</td>
+</tr>
+<tr>
+<td><code>keep</code> · Batch transfers, overlap collision and free dynamics, use tree elimination, fused solves and warm starts</td>
+<td style="text-align:right">0.846</td>
+<td style="text-align:right">591 µs</td>
+</tr>
+<tr>
+<td><code>terms</code> · Combine force and curvature calculations per contact</td>
+<td style="text-align:right">0.880</td>
+<td style="text-align:right">568 µs</td>
+</tr>
+<tr>
+<td><code>baked</code> · Precompute Jacobian columns, prepare the implicit integration matrix early and combine iteration updates</td>
+<td style="text-align:right">1.047</td>
+<td style="text-align:right">477 µs</td>
+</tr>
+<tr>
+<td><code>fixedRt</code> · Add the bowl voxel cache and overlap between substeps, then confirm independently</td>
+<td style="text-align:right"><strong>1.087</strong></td>
+<td style="text-align:right"><strong>460 µs</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="part6">Seven of nine configurations ran faster than real time on average</h2>
+<p>We kept the 0.5 ms physics step, refreshed collision detection on every step and retained all contacts produced by Newton. We chose each scene’s optimization settings before confirmation. The protocol calls this configuration <code>--fixed-rt</code>. For convex bowl stacking, we kept the version with fused contact calculations. The shared precomputation variant had produced 2.84 mm of drift near the end, above the acceptance limit.</p>
+<p>The table compares the same-geometry baseline (<code>fresh1–3</code>) with the independent confirmation runs (<code>fixedRt1–3</code>). RTF is the median over three full runs. Speedups use unrounded medians. For the last column we took the 95th percentile of cycle times within each run, then the median of the three percentiles.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Contact</th>
+<th style="text-align:right">Baseline RTF</th>
+<th style="text-align:right">Optimized RTF</th>
+<th style="text-align:right">Speedup</th>
+<th style="text-align:right">Optimized P95</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1</td>
+<td>Segmented hulls</td>
+<td style="text-align:right">0.294</td>
+<td style="text-align:right">1.411</td>
+<td style="text-align:right">4.81×</td>
+<td style="text-align:right">5.15 ms</td>
+</tr>
+<tr>
+<td>L1</td>
+<td>SDF</td>
+<td style="text-align:right">0.842</td>
+<td style="text-align:right">1.324</td>
+<td style="text-align:right">1.57×</td>
+<td style="text-align:right">5.24 ms</td>
+</tr>
+<tr>
+<td>L1</td>
+<td>Hydroelastic</td>
+<td style="text-align:right">0.542</td>
+<td style="text-align:right">1.127</td>
+<td style="text-align:right">2.08×</td>
+<td style="text-align:right">6.67 ms</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>Segmented hulls</td>
+<td style="text-align:right">0.272</td>
+<td style="text-align:right">1.319</td>
+<td style="text-align:right"><strong>4.84×</strong></td>
+<td style="text-align:right">5.12 ms</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>SDF</td>
+<td style="text-align:right">0.705</td>
+<td style="text-align:right">1.135</td>
+<td style="text-align:right">1.61×</td>
+<td style="text-align:right">5.60 ms</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>Hydroelastic</td>
+<td style="text-align:right">0.573</td>
+<td style="text-align:right">1.046</td>
+<td style="text-align:right">1.82×</td>
+<td style="text-align:right">7.01 ms</td>
+</tr>
+<tr>
+<td>Bowls</td>
+<td>Annular hulls</td>
+<td style="text-align:right">0.437</td>
+<td style="text-align:right">0.908</td>
+<td style="text-align:right">2.08×</td>
+<td style="text-align:right">7.66 ms</td>
+</tr>
+<tr>
+<td>Bowls</td>
+<td>SDF</td>
+<td style="text-align:right">0.478</td>
+<td style="text-align:right">0.987</td>
+<td style="text-align:right">2.07×</td>
+<td style="text-align:right">6.95 ms</td>
+</tr>
+<tr>
+<td>Bowls</td>
+<td>Hydroelastic</td>
+<td style="text-align:right">0.317</td>
+<td style="text-align:right"><strong>1.087</strong></td>
+<td style="text-align:right"><strong>3.44×</strong></td>
+<td style="text-align:right">7.38 ms</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>All 27 confirmation runs passed the task checks and 21 ran faster than real time overall.</strong> L2 with segmented hulls saw the largest gain. Wall time for 24.8 seconds of assembly fell from 91.07 to 18.80 seconds. Median lead, averaged over the last seven cycles of each run, stayed at 2.498 mm per revolution. Hydroelastic bowl stacking fell from 77.72 to 22.62 seconds, with a carry RMS difference of 0.059 mm against the reference.</p>
+<p>The success rate has limits. Only two of three earlier hydroelastic bowl runs (<code>pipeline1–3</code>) passed with the same parameters. After the second placement in the failed run, the bottom bowl’s center was 39.7023 mm high, about 2.3 µm above the 39.7000 mm limit. We kept that failure in the data. A 27/27 record in one batch offers no guarantee for arbitrary layouts or repetitions.</p>
+<h2 id="part7">Why does the controller still have to wait?</h2>
+<p>Hydroelastic stacking averaged 4.60 ms per control cycle. Yet <strong>33.2%</strong> of cycles exceeded 5 ms. Sliding a one-second window along the trajectory reveals slow intervals at each of the four carries. In the median-RTF run, advancing from 20.33 s to 21.33 s took roughly 1.31 seconds. Time saved during the earlier reach cannot make feedback from this grasp arrive sooner.</p>
+<p class="figure" tabindex="0"><img src="windows.svg" alt="Rolling RTF during hydroelastic stacking for the ten-step baseline and the ten- and six-step optimizations" loading="lazy"></p>
+<p class="caption"><em>Seed 3. The dashed line marks real time. Each curve shows the median full-run RTF trial out of three.</em></p>
+<p>If we can change the time step, we have another trade-off. We tested four configurations once each on <strong>16 independent layouts</strong> (seeds 301–316). Each configuration passed 16/16. We calculated errors per trajectory against the native 0.5 ms MJWarp reference for the same layout, then took medians.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Steps per 5 ms</th>
+<th>Extra contact reduction</th>
+<th style="text-align:right">Median RTF</th>
+<th style="text-align:right">Carry RMS</th>
+<th style="text-align:right">Orientation RMS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10 at 0.5 ms</td>
+<td>None</td>
+<td style="text-align:right">1.122</td>
+<td style="text-align:right">0.096 mm</td>
+<td style="text-align:right">3.78°</td>
+</tr>
+<tr>
+<td>10 at 0.5 ms</td>
+<td>Adaptive</td>
+<td style="text-align:right">1.217</td>
+<td style="text-align:right">0.328 mm</td>
+<td style="text-align:right">5.72°</td>
+</tr>
+<tr>
+<td>6 at ≈0.833 ms</td>
+<td>None</td>
+<td style="text-align:right"><strong>1.820</strong></td>
+<td style="text-align:right"><strong>0.163 mm</strong></td>
+<td style="text-align:right">5.15°</td>
+</tr>
+<tr>
+<td>4 at 1.25 ms</td>
+<td>Adaptive with neural warm-start selection</td>
+<td style="text-align:right">2.025</td>
+<td style="text-align:right">0.969 mm</td>
+<td style="text-align:right">5.91°</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Four steps gave the highest RTF, but the carry error was roughly six times that of six steps. For this controller, <strong>six steps with all contacts</strong> is our starting point for lower latency. In separate wall-clock tests on the default layout, we waited for the next cycle when early and caught up without dropping frames when late. Across three trials, six steps met 97.36%–98.13% of deadlines. Four steps met 98.82%–99.65%. Both missed some deadlines.</p>
+<p>Finger forces and landing impacts call for a different comparison. In <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/adaptive_notes.md">release tests from identical states</a>, fixed reduction gave a 3.024 N RMS difference in net bowl force relative to native contacts. Retaining the original points for fast impacts and rapid sliding reduced that difference to 0.066 N under adaptive reduction. Two successful stacks can have very different release forces.</p>
+<p><strong>At the original step size we can now finish 24.6 seconds of hydroelastic stacking in under 24.6 seconds, while some 5 ms updates still arrive late.</strong> Hybrid Solver showed that GPU collision detection could feed a CPU MuJoCo solve. With MJWarp we reused matrix structure, cut solver iterations and overlapped collision detection with free dynamics. That brought the average down to 460 µs per step while keeping all contacts. Our next measure of progress is how long the controller waits during the slowest grasp.</p>
+<hr>
+<h3>Data and verification</h3>
+<p>The test machine used a Ryzen 9 8945HX and an RTX 5070 Ti Laptop GPU with Newton 1.6.0.dev0, Warp 1.17.0, MuJoCo and mujoco-warp 3.12.0. This analysis uses existing experiments. Trajectory differences compare simulations and have yet to be calibrated against hardware measurements. The initial profiles locate bottlenecks. The single-run hybrid comparison and three-run MJWarp comparison come from different batches. Each uses its own baseline for speedups.</p>
+<p>The <a href="../../blog/runs.csv" download="g1-runs.csv">per-trial CSV</a> contains 170 records, including controls, failures and paced trials. Paths under <code>source</code> are relative to <code>mesh_tasks/</code>. Empty cells indicate missing or inapplicable values. Overall speedups use uncapped timings from <code>results/rt/</code> or the corresponding hybrid trial. <code>results/pace/</code> includes deliberate waits and is used for deadline checks. Carry errors cover the bowl in hand from 3.32 to 4.86 seconds of each cycle. Orientation errors include spin about the axes of all five bowls.</p>
+<p>The four layout comparisons are <code>pipelineCheck</code>, <code>patchMixPipeCheck</code>, <code>patchSixCheck</code> and <code>fast</code>, in that order. The rolling curves use <code>fresh1</code>, <code>fixedRt3</code> and <code>patchSix1</code>, the respective median-RTF runs. We summed the durations of 200 consecutive cycles and advanced the window by 5 ms each time.</p>
+<p><a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/PROTOCOL.md">Test protocol</a> · <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/profiling/summary.csv">Initial profiles</a> · <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/alternatives.csv">Hybrid runs</a> · <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/bowl_experiments/README.md">Reduction experiments</a> · <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/neural_notes.md">Warm starts</a></p>
+</article>
+</main>
+<footer><a href="methods/index.html">Methods article ↗</a><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

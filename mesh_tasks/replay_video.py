@@ -26,8 +26,10 @@ from replay_data import (
     clock,
     differences,
     key,
-    nut_center,
     pairs,
+    poster_frame,
+    readings,
+    status,
 )
 from show_sharpa import BASE, cam
 
@@ -72,40 +74,6 @@ def viewpoint(task, t, reference, aligned):
     height = 0.051 + 0.028 * ramp(t, 0.6, 1.2) if task == "l2" else 0.079
     target = BASE + [-0.03 * (1 - move), 0.058 * (1 - move), height]
     return cam(target, 0.37 - 0.105 * zoom, 181 - 44 * zoom, -33 + (2 if aligned else 13) * zoom)
-
-
-def readings(task, q):
-    if task == "bowls":
-        return q[:, 57:].reshape(len(q), 5, 7)[:, :, 2] * 1000
-    if task == "l1":
-        return np.c_[-q[:, -1] / (2 * np.pi), -1000 * q[:, -2]]
-    from scipy.spatial.transform import Rotation
-
-    height = nut_center(q)[:, 2] * 1000
-    matrices = Rotation.from_quat(q[:, -4:]).as_matrix()
-    yaw = np.unwrap(np.arctan2(matrices[:, 1, 0], matrices[:, 0, 0]))
-    start = round(2.4 * HZ)
-    return np.c_[(yaw[start] - yaw) / (2 * np.pi), height[start] - height, height]
-
-
-def status(task, tick, values):
-    t = tick / HZ
-    if task == "bowls":
-        j = min(tick // 1200, 3)
-        phase = ("伸手", "下降", "抓持", "抬升", "搬运", "放置", "释放", "撤手", "静置")[
-            np.searchsorted([1.38, 2.02, 2.62, 3.32, 4.86, 5.30, 5.61, 6.0], t - 6 * j)
-        ]
-        return f"第  {j + 1} / 4  轮      {phase}", f"目标碗心高度   {values[j + 1]:.1f} mm"
-    start = 480 if task == "l2" else 0
-    if tick < start:
-        phase = ("接近", "抓取", "抬升", "搬运", "对中")[np.searchsorted([0.38, 0.63, 1.2, 1.92], t)]
-        return f"取料      {phase}", f"螺母中心高度   {values[2]:.1f} mm"
-    j = min((tick - start) // 320, 13)
-    u = (tick - start - 320 * j) / HZ
-    phase = ("接近", "捏合", "旋拧", "释放", "复位")[np.searchsorted([0.2, 0.33, 1, 1.16], u)]
-    if task == "l2" and j == 0 and u < 0.33:
-        phase = "起扣"
-    return f"第  {j + 1:02d} / 14  轮      {phase}", f"{values[0]:.2f} 圈     进给   {values[1]:.2f} mm"
 
 
 def draw_run(task, row, tick, values, picture, side, finished):
@@ -178,13 +146,7 @@ def render(task, mode, runs, q, times, aligned, camera, preview):
     span = float(runs[0]["sim_s"] if aligned else runs[0]["wall_s"])
     last = math.ceil(span * FPS)
     path = MEDIA / f"{task}-{mode}-{'sync' if aligned else 'wall'}"
-    moment = {"bowls": 3.9, "l1": 0.68, "l2": 1.56}[task]
-    # Posters are actual frames, including all plotted timestamps.
-    poster = (
-        round(moment * FPS)
-        if aligned
-        else round(times[1][round((10.1 if task == "bowls" else moment) * HZ)] * FPS)
-    )
+    poster = poster_frame(task, aligned, times[1])
     if preview:
         for k, img in enumerate(frames(task, mode, runs, q, times, aligned, *camera, [poster, last])):
             img.save(preview / f"{path.name}-{k}.jpg", quality=95)

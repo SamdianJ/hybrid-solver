@@ -1,5 +1,7 @@
 # Hybrid Solver · G1 桌面操作物理基准
 
+简体中文　|　[English README](README.en.md) · [English project page](https://samdianj.github.io/hybrid-solver/en/)
+
 **[项目主页与交互回放](https://samdianj.github.io/hybrid-solver/)**　·　[九组实测](https://samdianj.github.io/hybrid-solver/#results)　·　[全部 18 段视频](blog/replays/README.md)　·　[复现实验](mesh_tasks/realtime/PROTOCOL.md)
 
 同样的 24.6 秒双手叠碗动作，优化前耗时 77.72 秒，优化后只需 22.62 秒。三项任务均由 Newton 检测碰撞，MJWarp 在 GPU 上求解动力学。控制周期为 5 ms，每个周期执行 10 个 0.5 ms 的物理步。

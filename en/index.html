@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare measured speed and motion before and after optimizing MuJoCo Warp for G1 bowl stacking and threaded assembly across three contact models.">
+  <meta property="og:title" content="Hybrid Solver · Real-time simulation of G1 manipulation">
+  <meta property="og:image" content="https://samdianj.github.io/hybrid-solver/blog/replays/bowls.webp">
+  <title>Hybrid Solver · Real-time simulation of G1 manipulation</title>
+  <link rel="canonical" href="https://samdianj.github.io/hybrid-solver/en/">
+  <link rel="alternate" hreflang="zh-CN" href="https://samdianj.github.io/hybrid-solver/">
+  <link rel="alternate" hreflang="en" href="https://samdianj.github.io/hybrid-solver/en/">
+  <link rel="icon" type="image/svg+xml" href="../mark.svg">
+  <link rel="stylesheet" href="../site.css?v=2">
+  <link rel="stylesheet" href="../blog/replays/player.css?v=2">
+  <script defer src="../blog/replays/runs.js"></script>
+  <script defer src="../blog/replays/labels.js"></script>
+  <script defer src="../blog/replays/player.js?v=2"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="logo" href="index.html"><img width="34" height="34" src="../mark.svg" alt="">Hybrid Solver</a>
+      <nav aria-label="Main navigation">
+        <a href="#compare">Compare</a>
+        <a href="#results">Results</a>
+        <a href="blog/methods/index.html">Methods</a>
+        <a href="blog/index.html">Engineering</a>
+      </nav>
+      <div class="actions">
+        <a class="language" lang="zh-CN" hreflang="zh-CN" href="../index.html">中文</a>
+        <a class="code" href="https://github.com/SamdianJ/hybrid-solver">GitHub <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">Newton <i></i> MuJoCo Warp</p>
+        <h1>Real-time G1 simulation</h1>
+        <p>Compare measured runtimes, then match simulation time to see how the hands and objects move.</p>
+      </div>
+      <dl>
+        <div><dt>Physics step</dt><dd>0.5 <small>ms</small></dd></div>
+        <div><dt>Control rate</dt><dd>200 <small>Hz</small></dd></div>
+        <div><dt>Environments</dt><dd>1</dd></div>
+      </dl>
+    </section>
+    <section id="compare" aria-label="Compare baseline and optimized simulations of three G1 tasks">
+      <p>Enable JavaScript for English labels and interactive comparisons. The original hydroelastic videos have Chinese labels.</p>
+      <a href="../blog/replays/bowls-hydro-wall.mp4">Bowl stacking</a> ·
+      <a href="../blog/replays/l1-hydro-wall.mp4">In-place threading</a> ·
+      <a href="../blog/replays/l2-hydro-wall.mp4">Pick and thread</a>
+    </section>
+    <section id="results">
+      <p class="eyebrow">Single-world benchmarks</p>
+      <h2>Three tasks, nine comparisons</h2>
+      <p>We tested bowl stacking and two threading tasks with hydroelastic contact, signed distance fields (SDF) and convex decomposition. Both runs use the same geometry, controller and 0.5 ms step. They recompute collisions at every step and keep all native contacts. Each side shows the median run by real-time factor (RTF) out of three trials.</p>
+      <div class="matrix" tabindex="0" aria-label="Timing and trajectory differences for all nine cases. Scroll horizontally for more columns.">
+        <table>
+          <thead><tr><th>Task</th><th>Contact</th><th>Baseline (s)</th><th>Optimized (s)</th><th>RTF before → after</th><th>Speedup</th><th>RMS Δ (mm)</th><th>Replay</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="note">
+        <p><b>Speed.</b> RTF divides simulated time by the wall time of the full control loop. An RTF of 1× means the simulation keeps pace on average. All 27 optimized trials passed the task checks and 21 reached 1×. Individual control cycles still missed deadlines.</p>
+        <p><b>Motion.</b> RMS differences compare the two runs on screen. We track the center of the bowl during each carry, the nut’s axial position in L1 and its 3D center in L2. Table 1 in the methods article uses an independent reference trajectory.</p>
+      </div>
+      <div class="sources">RTX 5070 Ti Laptop GPU
+        <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/measurements.csv">Per-trial data ↗</a>
+        <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/README.en.md#reproduction">Reproduce the runs ↗</a>
+        <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/README.en.md#replay-timing">Replay timing ↗</a>
+      </div>
+    </section>
+    <section class="reading">
+      <p class="eyebrow">Research notes</p>
+      <h2>From methods to implementation</h2>
+      <div>
+        <a href="blog/methods/index.html">
+          <span>Methods <b>↗</b></span>
+          <h3>Scene-level optimization for real-time rigid-body simulation</h3>
+          <p>How do sparsity, contact reduction and learned dynamics affect runtime, constraint forces and trajectories in a single world?</p>
+        </a>
+        <a href="blog/index.html">
+          <span>Engineering <b>↗</b></span>
+          <h3>Simulating G1 bowl stacking in 22.62 seconds, down from 77.72</h3>
+          <p>Follow the profiling results through changes to convex geometry, the CPU/GPU split and the execution order in MJWarp.</p>
+        </a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap bar"><span>Hybrid Solver / G1 · Wuji · Sharpa</span><a href="#compare">Back to replay ↑</a></footer>
+</body>
+</html>

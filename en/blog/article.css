@@ -1,0 +1,104 @@
+:root { color-scheme: light; --ink: #172f46; --teal: #006f69; --muted: #506679; --line: #d9e2e6 }
+* { box-sizing: border-box }
+html { scroll-padding-top: 1.5rem }
+body { margin: 0; color: #22384a; font: 17px/1.72 system-ui, sans-serif; font-variant-numeric: tabular-nums }
+header { border-top: 5px solid var(--teal); border-bottom: 1px solid var(--line) }
+header > div, main, footer { max-width: 1210px; margin: auto; padding: 0 36px }
+header > div, footer { display: flex; justify-content: space-between; align-items: center; font-size: 14px; gap: 18px }
+header > div { min-height: 69px }
+header b { color: var(--ink); font-size: 18px; letter-spacing: -.025em }
+header span { margin-left: 18px; padding-left: 18px; border-left: 1px solid #becfd5; color: var(--teal); font-weight: 600 }
+header a { text-decoration: none }
+header .language { margin-left: auto; font-weight: 600 }
+main { display: grid; grid-template-columns: 214px minmax(0,1fr); gap: 60px; padding-top: 52px }
+nav { position: sticky; top: 38px; align-self: start; font-size: 14px; line-height: 1.6; max-height: 92vh; overflow: auto }
+nav b { display: block; padding-bottom: 14px; color: var(--teal); border-bottom: 2px solid var(--teal) }
+nav a { display: grid; grid-template-columns: 32px 1fr; padding: 13px 0; text-decoration: none; border-bottom: 1px solid var(--line); color: var(--muted) }
+nav a span { font: 13px/1.8 ui-monospace,monospace; color: var(--teal) }
+nav a:hover { color: var(--teal); background: #f3f9f8 }
+main > details { display: none }
+summary { cursor: pointer; color: var(--teal); font-weight: 550 }
+article > details { margin: 1.5em 0; font-size: .9em }
+article > details img { display: block; width: 100%; margin: 1em 0 }
+h1, h2, h3 { color: var(--ink); font-weight: 700; text-wrap: balance }
+h1 { font-size: clamp(31px,3.45vw,45px); line-height: 1.16; letter-spacing: -.04em; margin: 0 }
+h2 { margin: 2em 0 .7em; padding-top: 1.2em; border-top: 1px solid var(--line); font-size: 1.6em; line-height: 1.32; letter-spacing: -.022em }
+h3 { margin: 1.6em 0 .65em; font-size: 1.2em; line-height: 1.42; color: var(--teal) }
+p, ul, ol { margin: 1.05em 0 }
+li { margin: .6em 0 }
+ul, ol { padding-left: 1.4em }
+li::marker { color: var(--teal) }
+a { color: var(--teal); text-decoration-color: #8bbab6; text-underline-offset: .2em }
+a:hover { color: #a4481e; text-decoration: underline }
+.subtitle { margin: .85em 0 2em; color: var(--muted); font-size: 1.07em; line-height: 1.55 }
+.lead { font: 1.25em/1.6 Georgia, serif }
+.abstract { background: #f2f8f7; padding: 20px 25px; border-left: 3px solid var(--teal); font-size: .96em }
+.abstract strong { color: var(--teal) }
+#compare { margin: 28px 0 10px }
+.caption, .clip-note { font-size: .86em; color: var(--muted); margin: .35em 0 1.8em }
+.caption em { font-style: normal }
+.figure, .equation, .scroll { overflow-x: auto; scrollbar-width: thin; margin: 1.5em 0 .65em }
+.figure { border: 1px solid var(--line); line-height: 1 }
+.figure img { width: 100%; min-width: 650px; display: block }
+.equation { padding: 4px 2px; margin: 1em auto }
+.equation img { display: block; margin: auto }
+table { border-collapse: collapse; width: 100%; font-size: .86em; line-height: 1.55; white-space: nowrap; border-bottom: 1px solid var(--line) }
+th, td { padding: 10px 12px; vertical-align: middle; text-align: left }
+th { color: white; background: var(--ink); font-weight: 600 }
+tr:nth-child(even) { background: #f3f7f9 }
+tbody tr:hover { background: #e6f4f2 }
+table.prose { white-space: normal; min-width: 630px }
+table.prose td:first-child { width: 20%; font-weight: 600 }
+table.prose td:nth-child(2) { width: 43% }
+table.wrap td:first-child { min-width: 200px; white-space: normal }
+code { font: .86em/1.65 ui-monospace,Consolas,monospace; padding: .12em .24em; background: #f1f5f7; border-radius: 3px; overflow-wrap: anywhere }
+pre { padding: 15px 18px; background: #142d43; color: #f5fafb; overflow-x: auto; line-height: 1.57 }
+pre code { background: none; padding: 0 }
+hr { border: none; border-top: 1px solid var(--line); margin-top: 2.25em }
+hr ~ p { font-size: .9em }
+footer { border-top: 1px solid var(--line); margin-top: 4em; padding-top: 2em; padding-bottom: 3em }
+@media (max-width: 1130px) {
+  nav { display: none }
+  main > details { display: block; margin: 0 0 20px; font-size: .9em }
+  main > details[open] { background: #f3f8f8; padding: 8px 15px }
+  main > details a { display: block; padding: 6px 0 }
+  main > details span { margin-right: 12px }
+  main { display: block; padding-top: 38px }
+  main, header > div, footer { max-width: 950px }
+}
+@media (max-width: 670px) {
+  body { font-size: 16px }
+  main, header > div, footer { padding-inline: 18px }
+  header > div { min-height: 58px; gap: 12px }
+  header span { display: none }
+  header b { font-size: 16px }
+  main { padding-top: 28px }
+  h2 { font-size: 1.35em }
+  h3 { font-size: 1.14em }
+  .lead { font-size: 1.13em }
+  .subtitle { font-size: .96em; margin-bottom: 1.5em }
+  .abstract { padding: 13px 16px }
+  .figure img { min-width: 565px }
+  .equation img { zoom: .85 }
+  th, td { padding: 8px 10px }
+  table.prose { display: block; min-width: 0; font-size: 15px }
+  .prose thead { display: none }
+  .prose tbody, .prose tr, .prose td { display: block }
+  table.prose tr { border-top: 2px solid var(--teal); padding: 10px 0 14px }
+  table.prose tr:nth-child(even) { background: white }
+  table.prose td:first-child, table.prose td:nth-child(2), table.prose td { width: 100%; padding: 6px 1px }
+  table.prose td:not(:first-child)::before { display: block; content: attr(data-heading); color: var(--muted); font-size: 13px }
+  .scroll:has(table:not(.prose))::before, .figure::before { display: block; content: "Scroll sideways to see more"; font-size: 13px; color: var(--muted); padding: 8px 0 }
+}
+@media print {
+  body { font-size: 10pt }
+  main { display: block; padding: 0 }
+  details, nav, footer, header { display: none }
+  h1 { font-size: 22pt }
+  h2, h3 { break-after: avoid }
+  .scroll, .figure, .equation { break-inside: avoid; overflow: visible }
+  .figure img, .equation img { max-width: 100%; min-width: 0 }
+  table { font-size: 8pt; white-space: normal }
+  th, td { padding: 5px; color: var(--ink); border-bottom: 1px solid #aaa }
+  pre { white-space: pre-wrap; color: var(--ink) }
+}

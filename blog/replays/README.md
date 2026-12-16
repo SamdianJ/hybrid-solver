@@ -20,6 +20,8 @@
 
 ## 两种时间轴
 
+英文版可在[交互播放器](https://samdianj.github.io/hybrid-solver/en/#compare)里查看。[英文说明](../../README.en.md#replay-timing)列出了时间轴和指标定义。播放器使用同一批 MP4 和逐帧读数，下载的源视频保留中文标注。
+
 两侧的控制周期都为 5 ms，每个周期执行 10 个 0.5 ms 物理步。两次独立运行使用同一初态、接触模型和控制器。按任务和接触模型分组，在 seed 3 的 `fresh1–3` 与 `fixedRt1–3` 中各选一次完整循环 RTF 居中的运行。九组共选出 18 条轨迹。每条轨迹的状态和计时来自同一次试验。
 
 - **速度对比**（`wall`）按 [逐周期记录](../../mesh_tasks/results/rt/periods.npz) 累加实测耗时。时间到达每个视频帧时，两侧各自显示该时刻已完成的最新控制周期。右侧完成后保持终态，左侧继续运行。图上的折线每 10 个控制周期取一个点。
@@ -45,7 +47,7 @@
 克隆后直接打开根目录的 [index.html](../../index.html)。[回放姿态](../../mesh_tasks/realtime/replay_poses.npz) 只保留用于渲染和计算位置的关节与物体状态，键名为 `试验/任务/接触/种子`。不需要重新运行物理仿真即可复算。下面的命令从仓库根目录运行，覆盖同名输出。
 
 ```bash
-# 用 Python、NumPy 和 SciPy 从姿态、计时和测量表重新生成 runs.js
+# 用 Python、NumPy 和 SciPy 从姿态、计时和测量表重新生成 runs.js 和英文逐帧标注 labels.js
 python mesh_tasks/replay_data.py
 
 # 重绘一组的两段视频及封面，省略两个选项可以重绘九组

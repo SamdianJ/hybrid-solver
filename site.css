@@ -9,7 +9,10 @@ header { background: white; border-bottom: 1px solid var(--line) }
 .bar, nav, .logo, .intro, dl { display: flex; align-items: center; justify-content: space-between }
 .bar { min-height: 72px; gap: 20px }
 .logo { color: var(--ink); font-size: 22px; font-weight: 730; gap: 10px; letter-spacing: -.04em }
-nav { gap: clamp(17px,2.7vw,42px); font-weight: 540; font-size: 14px }
+nav { margin-left: auto; gap: clamp(17px,2.7vw,42px); font-weight: 540; font-size: 14px }
+.actions { display: flex; align-items: center; gap: 20px; font-size: 14px }
+.language { color: var(--teal); font-weight: 600; padding: 6px 0 }
+.language:hover { text-decoration: underline; text-underline-offset: 4px }
 .code { padding: 6px 14px; border: 1px solid #becdd0; border-radius: 8px; font-weight: 650 }
 .code span { color: var(--teal); margin-left: 2px }
 .intro { padding: 48px 0 29px; gap: 24px }
@@ -66,10 +69,11 @@ footer { border-top: 1px solid var(--line) }
   dd, dd small { font-size: 15px }
   .wrap { max-width: 840px }
 }
-@media (max-width: 710px) {
-  header .bar { flex-wrap: wrap; gap: 7px; padding: 12px 0 10px; position: relative }
-  nav { width: 100%; gap: 12px; font-size: 13px; padding-top: 4px }
-  .code { position: absolute; right: 0; top: 12px; padding: 5px 10px }
+@media (max-width: 780px) {
+  header .bar { flex-wrap: wrap; gap: 7px; padding: 12px 0 10px }
+  nav { order: 3; width: 100%; gap: 12px; font-size: 13px; padding-top: 4px }
+  .actions { gap: 13px; font-size: 13px }
+  .code { padding: 5px 10px }
   .intro { padding: 25px 0 18px }
   .intro p:not(.eyebrow) { font-size: 14px }
   .eyebrow { font-size: 11px; margin-bottom: 8px }
@@ -87,4 +91,11 @@ footer { border-top: 1px solid var(--line) }
   table, #results>p:not(.eyebrow) { font-size: 14px }
   th, td { padding-inline: 10px }
   footer { font-size: 12px }
+}
+@media (max-width: 370px) {
+  .logo { font-size: 18px; gap: 6px }
+  .logo img { width: 28px; height: 28px }
+  .actions { gap: 10px }
+  .code span { display: none }
+  nav { font-size: 12px; gap: 6px }
 }

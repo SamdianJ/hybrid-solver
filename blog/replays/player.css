@@ -51,14 +51,56 @@
 #compare .hs-screen { display: block; flex: 1; position: relative; line-height: 0; overflow: hidden }
 #compare .hs-screen:focus-visible { outline-offset: -4px }
 #compare video { display: block; width: 100%; aspect-ratio: 2; object-fit: contain; background: #0f1c29 }
-#compare .hs-screen span {
+#compare .hs-film { display: block; position: relative; width: 100%; margin: auto; container: film / inline-size }
+#compare .hs-start {
   display: grid; place-items: center; position: absolute; inset: 50% auto auto 50%; transform: translate(-50%,-50%);
   border-radius: 50%; background: #f7fffff2; box-shadow: 0 4px 20px #0b223759;
   width: 66px; height: 66px; color: var(--ink); transition: scale .16s, opacity .16s;
 }
-#compare .hs-screen:hover span { background: white; scale: 1.05 }
+#compare .hs-screen:hover .hs-start { background: white; scale: 1.05 }
 #compare .hs-screen svg { width: 32px; height: 32px }
-#compare .playing .hs-screen span, #compare .inspected .hs-screen span { opacity: 0 }
+#compare .playing .hs-start, #compare .inspected .hs-start { opacity: 0 }
+/* The footage runs from y=72 to y=664 in the original 1600 × 800 frame.
+   Leave its progress bars visible and replace only the text bands. */
+#compare .hs-labels {
+  font: 500 1.62cqw/1 system-ui, sans-serif; color: #f4f8fc; font-variant-numeric: tabular-nums;
+  white-space: nowrap; letter-spacing: 0;
+}
+#compare .hs-strip, #compare .hs-summary {
+  display: flex; position: absolute; width: 100%; left: 0; background: #0f1c29; align-items: center;
+}
+#compare .hs-strip > span {
+  display: flex; align-items: center; width: 50%; height: 100%; gap: 1.25cqw; padding: 0 1.5cqw;
+}
+#compare .hs-strip > span + span { border-left: 1px solid #415468 }
+#compare .hs-head { top: 0; height: 9%; font-size: 1.86cqw }
+#compare .hs-strip b, #compare .hs-summary b { color: inherit; font-weight: 650 }
+#compare .hs-head small { color: #ffbc84; font-size: 1.64cqw }
+#compare .hs-head span + span small, #compare .hs-summary em { color: #53e3cb }
+#compare .hs-phase { top: 83.875%; bottom: 7.25%; color: #bacbd6 }
+#compare .hs-phase b { color: #f4f8fc; font-weight: 520 }
+#compare .hs-labels em { font-style: normal; margin-left: auto }
+#compare .hs-summary { background: #192c3d; height: 7.5%; bottom: 0; padding: 0 1.5cqw }
+#compare .hs-summary span { color: #bacbd6 }
+#compare .hs-summary b { position: absolute; left: 50%; transform: translateX(-50%) }
+@container film (max-width: 600px) {
+  #compare .hs-head { font-size: 2.42cqw }
+  #compare .hs-head small { display: none }
+  #compare .hs-phase, #compare .hs-summary { font-size: 2.12cqw }
+  #compare .hs-summary span { display: none }
+  #compare .hs-summary b { position: static; transform: none }
+}
+@container film (max-width: 510px) {
+  #compare video:has(+ .hs-labels:not(:empty)) {
+    position: absolute; top: calc(26px - 4.5cqw); clip-path: inset(9% 0 16.125%);
+  }
+  #compare .hs-strip, #compare .hs-summary { position: relative; inset: auto; font-size: clamp(10px,3.25cqw,13px) }
+  #compare .hs-head { height: 26px }
+  #compare .hs-phase { margin-top: 37.4375cqw; height: 42px }
+  #compare .hs-phase > span { flex-direction: column; justify-content: center; gap: 4px }
+  #compare .hs-phase em { margin: 0 }
+  #compare .hs-summary { height: 24px }
+}
 #compare .hs-controls {
   display: flex; align-items: center; min-height: 50px; gap: 14px; padding: 4px 17px;
   font-size: 13px; flex-shrink: 0;
@@ -74,7 +116,7 @@
 #compare .hs-controls output { font-variant-numeric: tabular-nums; white-space: nowrap; color: #e6eff6 }
 #compare .hs-controls select { background: #203648; font-weight: 600; text-align: center; border-radius: 5px; padding: 4px; color-scheme: dark }
 #compare .hs-deck:fullscreen .hs-screen { min-height: 0 }
-#compare .hs-deck:fullscreen video { height: 100%; max-height: calc(100vh - 50px) }
+#compare .hs-deck:fullscreen .hs-film { width: min(100%, calc((100vh - 50px) * 2)) }
 #compare .hs-switch { grid-area: switch; margin: 23px 23px 0 }
 #compare .hs-stats { grid-area: stats; display: flex; flex-direction: column; padding: 0 24px 19px }
 #compare .hs-total, #compare .hs-line, #compare .hs-plot div, #compare .hs-caption {
@@ -141,6 +183,10 @@
   #compare .hs-plot svg { height: 114px }
   #compare .hs-jump { grid-area: jump; margin-top: 6px; min-height: 34px }
 }
+@container (max-width: 850px) {
+  #compare:lang(en) .hs-tabs { flex-direction: column; align-items: stretch; gap: 12px }
+  #compare:lang(en) .hs-tasks button { flex: 1; justify-content: center }
+}
 @container (max-width: 700px) {
   #compare .hs-tabs { flex-direction: column; gap: 12px; margin-bottom: 12px }
   #compare .hs-tasks, #compare .hs-contacts { width: 100% }
@@ -151,9 +197,11 @@
   #compare .hs-switch { width: 100%; margin: 0; padding: 0; border-radius: 0; background: white }
   #compare .hs-switch button { border-radius: 0; padding: 10px }
   #compare .hs-stats { column-gap: 16px }
-  #compare .hs-screen span { width: 44px; height: 44px }
+  #compare .hs-start { width: 44px; height: 44px }
   #compare .hs-screen svg { width: 23px; height: 23px }
   #compare .hs-caption { align-items: baseline; gap: 10px; font-size: 12px }
+  #compare:lang(en) .hs-caption { display: grid; gap: 4px }
+  #compare:lang(en) .hs-tasks button span { font-size: clamp(11px,3.5cqw,14px) }
   #compare .hs-controls { min-height: 43px; padding: 2px 7px; gap: 7px; font-size: 12px }
 }
 @container (max-width: 530px) {
@@ -165,4 +213,4 @@
   #compare .hs-controls select { padding: 3px }
   #compare .hs-line { font-size: 14px }
 }
-@media print { #compare .hs-grid { display: block } #compare :is(.hs-controls,.hs-switch,.hs-tasks,.hs-plot,.hs-jump,.hs-screen span,.hs-caption) { display: none } }
+@media print { #compare .hs-grid { display: block } #compare :is(.hs-controls,.hs-switch,.hs-tasks,.hs-plot,.hs-jump,.hs-start,.hs-caption) { display: none } }

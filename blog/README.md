@@ -1,5 +1,7 @@
 # G1 双手叠碗仿真，从 77.72 秒到 22.62 秒
 
+[Read in English](https://samdianj.github.io/hybrid-solver/en/blog/)
+
 *MuJoCo、MJWarp 与 CPU/GPU 混合求解器的单环境优化实测*
 
 配套阅读　[方法篇 · 刚体求解器的场景级优化与单环境实时性](methods/README.md)

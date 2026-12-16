@@ -4,10 +4,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>刚体求解器的场景级优化与单环境实时性 · Hybrid Solver</title>
-<link rel="stylesheet" href="../replays/player.css">
+<link rel="stylesheet" href="../replays/player.css?v=2">
 <link rel="icon" href="../../mark.svg" type="image/svg+xml">
+<link rel="canonical" href="https://samdianj.github.io/hybrid-solver/blog/methods/">
+<link rel="alternate" hreflang="zh-CN" href="https://samdianj.github.io/hybrid-solver/blog/methods/">
+<link rel="alternate" hreflang="en" href="https://samdianj.github.io/hybrid-solver/en/blog/methods/">
 <script src="../replays/runs.js" defer></script>
-<script src="../replays/player.js" defer></script>
+<script src="../replays/player.js?v=2" defer></script>
 <style>
 :root{color-scheme:light;--ink:#172f46;--teal:#006f69;--muted:#506679;--line:#d9e2e6;--paper:#fff}
 *{box-sizing:border-box}html{scroll-padding-top:1.5rem}body{color:#22384a;background:var(--paper);margin:0;font:17px/1.94 system-ui,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
@@ -54,8 +57,10 @@ footer{border-top:1px solid var(--line);margin-top:4em;padding-top:2em;padding-b
 }
 @media print{body{font-size:10pt}main{display:block;padding:0}details,nav,footer,header{display:none}h1{font-size:22pt}h2,h3{break-after:avoid}figure,.scroll,.figure,.equation{break-inside:avoid;overflow:visible}.figure img,.equation img{max-width:100%;min-width:0}table{font-size:8pt;white-space:normal}th,td{padding:5px;color:var(--ink);border-bottom:1px solid #aaa}pre{white-space:pre-wrap;color:var(--ink)}a{color:inherit}.caption{break-before:avoid}}
 #compare{margin:28px 0 10px}.clip-note{font-size:14px;line-height:1.85;color:#506474;margin:12px 0 24px}
+header .language{margin-left:auto;font-weight:600}
+@media(max-width:430px){header>div{gap:10px}header b{font-size:15px;letter-spacing:0}}
 </style>
-<header><div><div><a href="../../index.html" style="text-decoration:none"><b>← Hybrid Solver</b></a><span>研究笔记　/　方法篇</span></div><a href="https://github.com/SamdianJ/hybrid-solver">GitHub 仓库 ↗</a></div></header>
+<header><div><div><a href="../../index.html" style="text-decoration:none"><b>← Hybrid Solver</b></a><span>研究笔记　/　方法篇</span></div><a class="language" href="../../en/blog/methods/index.html" lang="en" hreflang="en">English</a><a href="https://github.com/SamdianJ/hybrid-solver">GitHub ↗</a></div></header>
 <main><nav aria-label="文章目录"><b>本文目录</b><a href="#compare"><span>▶</span>对比视频</a><a href="#s1"><span>01</span>场景级优化方法</a><a href="#s2"><span>02</span>任务与测量协议</a><a href="#s3"><span>03</span>瓶颈与同几何基线</a><a href="#s4"><span>04</span>结构预计算与并行</a><a href="#s5"><span>05</span>接触归约与神经模型</a><a href="#s6"><span>06</span>摆位配对与失败复测</a><a href="#s7"><span>07</span>真实时钟下的延迟</a><a href="#s8"><span>08</span>结论与复算</a></nav><details><summary>本文目录</summary><a href="#compare"><span>▶</span>对比视频</a><a href="#s1"><span>01</span>场景级优化方法</a><a href="#s2"><span>02</span>任务与测量协议</a><a href="#s3"><span>03</span>瓶颈与同几何基线</a><a href="#s4"><span>04</span>结构预计算与并行</a><a href="#s5"><span>05</span>接触归约与神经模型</a><a href="#s6"><span>06</span>摆位配对与失败复测</a><a href="#s7"><span>07</span>真实时钟下的延迟</a><a href="#s8"><span>08</span>结论与复算</a></details><article><h1 id="top">刚体求解器的场景级优化与单环境实时性</h1>
 <p class="subtitle"><em>从接触几何、求解器预计算到神经动力学，基于 G1 双手叠碗与螺纹装配的对照实验</em></p>
 <p class="lead">为什么一段 24.6 秒的仿真能在 22.62 秒内算完，接上 200 Hz 控制时钟以后，却有超过三分之一的周期来不及交付？这两个数字都来自 G1 + Wuji 的水弹性叠碗，使用同一配置，分别测量连续运行和按时钟运行。两者的差距决定了应该优化哪一段计算。</p>

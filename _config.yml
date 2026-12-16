@@ -3,6 +3,7 @@ url: https://samdianj.github.io
 baseurl: /hybrid-solver
 exclude:
   - README.md
+  - README.en.md
   - mesh_tasks/
   - mjwarp_tasks/
   - blog/README.md
