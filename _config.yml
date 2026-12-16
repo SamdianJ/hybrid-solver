@@ -6,6 +6,9 @@ exclude:
   - README.en.md
   - mesh_tasks/
   - mjwarp_tasks/
+  - skills/
+  - tests/
+  - tools/
   - blog/README.md
   - blog/methods/README.md
   - blog/methods/reproduce.py

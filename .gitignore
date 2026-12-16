@@ -3,6 +3,9 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 .venv/
+/dist/rigid-optimizer/
+/skills/rigid-scene-optimize/build/
+/skills/rigid-scene-optimize/scripts/*.egg-info/
 /mesh_tasks/cache/
 /mesh_tasks/results/*
 !/mesh_tasks/results/baseline/

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rigid-optimizer"
+version = "0.1.0"
+description = "Audit and optimize single-world Newton + MuJoCo Warp rigid scenes"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+rigid-opt = "rigid_optimizer.__main__:main"
+
+[tool.setuptools]
+package-dir = {"" = "scripts"}
+packages = ["rigid_optimizer"]
+
+[tool.setuptools.package-data]
+rigid_optimizer = ["catalog.json.gz"]

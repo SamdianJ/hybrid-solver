@@ -310,7 +310,48 @@ $$
 
 代价同样可测。1× 水弹性叠碗的搬运 RMS 差从固定组合单次的 0.051 mm 增至低延迟三轮中位数 0.865 mm，后者全程单碗位置偏差峰值最高 17.96 mm。小的搬运平均误差并不约束放碗后的峰值。上述结果支持软实时交互，尚不能保证硬实时或力控精度。
 
-## 8　结论与复算
+## 8　用 Codex Skill 选择仿真配置
+
+[下载 Skill ZIP](https://samdianj.github.io/hybrid-solver/downloads/rigid-scene-optimize.zip) · [查看源码](../../skills/rigid-scene-optimize/) · [在线切换误差指标](https://samdianj.github.io/hybrid-solver/blog/methods/#skill)
+
+如果要求每一秒都跑到 0.8×，又要求位置 RMS 不超过 0.4 mm，该选哪种方案？我们把前文的对照方法封装成 `rigid-scene-optimize`。Codex Skill 把任务描述转成验收条件，随包的 Python 模块逐轮检查数据，列出每个候选通过或被排除的原因。
+
+将解压得到的 `rigid-scene-optimize` 目录放到 `~/.codex/skills/` 下，在 Codex 中可以这样提出第 6 节的选型问题。
+
+> $rigid-scene-optimize 用已有记录筛选 G1 + Wuji 水弹性叠碗配置。固定 0.5 ms 步长，每步刷新碰撞，允许自适应接触归约。要求新摆位和敏感摆位全部通过，每个连续一秒窗口的 RTF 至少为 0.8，搬运中的碗相对参考轨迹的位置 RMS 不超过 0.4 mm。
+
+### 8.1　同样是 0.4 mm，量的是哪段轨迹？
+
+`--scope stress` 同时检查图 2 的 16 个新摆位和表 6 的 24 轮敏感摆位复测。每轮都要完成任务并达到速度和误差要求，缺少记录的方案也会被排除。两组数据用于检查同一组条件，不合并估计成功概率。
+
+在解压后的 Skill 目录中，或从仓库根目录进入 `skills/rigid-scene-optimize/`，用 Python 3.10 或更高版本即可复算，无需 GPU。
+
+```bash
+python scripts/rigid-opt.py \
+  recommend bowls --mode hydro \
+  --scope stress --metric window \
+  --target-rtf 0.8 \
+  --allow-contact-reduction \
+  --max-carry-rms-mm 0.4 \
+  --out decision-carry
+```
+
+| 验收范围 | `adaptive-pipe` 的位置 RMS | 筛选结果 |
+|---|---|---|
+| 只统计搬运中的单碗 | 最大 0.376 mm | 仅 `adaptive-pipe` 通过 |
+| 统计全程五个碗 | 0.486–2.259 mm | 没有合格配置 |
+
+把 `--max-carry-rms-mm` 换成 `--max-position-rms-mm` 并指定新目录 `--out decision-full`，即可复算第二行。`adaptive-pipe` 在区域缓存和动力学流水线上增加自适应接触归约。40 轮全部完成，最慢一秒为 **0.830×**。只用缓存的方案也完成了 40 轮，但最慢一秒降到 0.750×。在 200 Hz 下，每个窗口包含 200 个控制周期，每次前移一个周期。逐周期按期率仍须按第 7 节另测。
+
+### 8.2　从历史记录到本机验证
+
+`profile` 查看各阶段的耗时占比，`recommend` 从存档中筛选配置。三项任务与三种接触模型共有 49 个候选配置。通过所有硬性条件后，工具优先保留原步长，再优先保留原生接触。若仍有多个候选，就比较所选速度指标在各自最差一轮的表现。
+
+上例用 `--out` 指定新目录，保存 `report.html` 和 `report.json`。有合格方案时，工具还把配置名和运行参数写入 `preset.json`。
+
+在[匹配的 CUDA 环境](../../mesh_tasks/realtime/PROTOCOL.md)中，用 `profile --live` 重新定位瓶颈，再用 `search` 在相同几何与初态下配对测量基线和候选。若要约束按期率，添加 `--min-on-time-pct` 让工具另跑实际时钟试验，完整命令见[运行指南](../../skills/rigid-scene-optimize/references/g1.md)。接入新机器人时，通过[场景适配器](../../skills/rigid-scene-optimize/references/adapter.md)提供重置、计时和任务判据。接触力或装配公差需要各自的测量，位置 RMS 无法替代。
+
+## 9　结论与复算
 
 这组实验给出一个有顺序的选择方法。先用几何对照排除不可能完成的装配路径，再找出真正限制墙钟时间的阶段。在固定步长下，优先复用关节树和雅可比结构，缓存可保守排除的几何区域，并让相互独立的计算重叠。遇到多接触阶段持续降速，再用同状态的力与力矩、不同摆位的完整轨迹共同决定是否接受归约。学习方法的评价指标应包含求解器校正成本、网络覆盖率和并行汇合时间。
 

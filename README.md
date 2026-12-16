@@ -30,6 +30,22 @@
 | [G1 + Sharpa 桌面取料与装配](mesh_tasks/L2.md) | `l2.py` | [l2](mesh_tasks/results/baseline/l2/checks.json) |
 | [G1 + Wuji 矩形桌双手叠碗](mesh_tasks/G1_BOWLS.md) | `run_bowls.py` | [table_bowls](mesh_tasks/results/baseline/table_bowls/checks.json) |
 
+## 刚体场景优化 Skill
+
+[下载 Skill ZIP](https://samdianj.github.io/hybrid-solver/downloads/rigid-scene-optimize.zip) · [在线比较两种误差口径](https://samdianj.github.io/hybrid-solver/blog/methods/#skill)
+
+[rigid-scene-optimize](skills/rigid-scene-optimize/SKILL.md) 将模块剖析、候选筛选和物理验收打包成 Codex Skill 与 Python 模块。用 Python 3.10 以上版本即可离线查询九组场景。
+
+```bash
+python skills/rigid-scene-optimize/scripts/rigid-opt.py profile bowls --mode hydro
+python skills/rigid-scene-optimize/scripts/rigid-opt.py recommend bowls --scope stress \
+  --metric window --target-rtf 0.8 --allow-contact-reduction --max-carry-rms-mm 0.4 --out decision
+```
+
+把整个 Skill 目录复制到 `~/.codex/skills/` 下即可通过 `$rigid-scene-optimize` 调用。用 `python -m pip install ./skills/rigid-scene-optimize` 安装独立的 `rigid-opt` 命令和 Python API。[本机 GPU 复测](skills/rigid-scene-optimize/references/g1.md) 需要下方的仿真环境。[场景适配器](skills/rigid-scene-optimize/references/adapter.md) 用于接入其他任务。
+
+更新实验表格或 Skill 后，用 `python tools/build_rigid_skill.py` 重建离线数据和网站的 ZIP。添加 `--dist dist/rigid-optimizer` 可同时构建 wheel，需安装 build、setuptools 和 wheel。运行 `python -m unittest discover -s tests` 验证。
+
 ## 复现
 
 保留 `mesh_tasks` 与 `mjwarp_tasks` 的相对位置。仿真使用 CUDA、Python 3.12、Newton 1.6.0.dev0（`d37f4d3d341ccce1e06a1dff21e9a054759b4855`）、Warp 1.17.0、MuJoCo 与 mujoco-warp 3.12.0、NumPy 2.5.0、SciPy 1.17.1 和 trimesh 4.12.2。各任务文档列出了本机环境、对照组与渲染命令。

@@ -11,6 +11,8 @@
 <link rel="alternate" hreflang="en" href="https://samdianj.github.io/hybrid-solver/en/blog/methods/">
 <script src="../replays/runs.js" defer></script>
 <script src="../replays/player.js?v=2" defer></script>
+<link rel="stylesheet" href="skill.css">
+<script src="skill.js" defer></script>
 <style>
 :root{color-scheme:light;--ink:#172f46;--teal:#006f69;--muted:#506679;--line:#d9e2e6;--paper:#fff}
 *{box-sizing:border-box}html{scroll-padding-top:1.5rem}body{color:#22384a;background:var(--paper);margin:0;font:17px/1.94 system-ui,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
@@ -61,7 +63,7 @@ header .language{margin-left:auto;font-weight:600}
 @media(max-width:430px){header>div{gap:10px}header b{font-size:15px;letter-spacing:0}}
 </style>
 <header><div><div><a href="../../index.html" style="text-decoration:none"><b>← Hybrid Solver</b></a><span>研究笔记　/　方法篇</span></div><a class="language" href="../../en/blog/methods/index.html" lang="en" hreflang="en">English</a><a href="https://github.com/SamdianJ/hybrid-solver">GitHub ↗</a></div></header>
-<main><nav aria-label="文章目录"><b>本文目录</b><a href="#compare"><span>▶</span>对比视频</a><a href="#s1"><span>01</span>场景级优化方法</a><a href="#s2"><span>02</span>任务与测量协议</a><a href="#s3"><span>03</span>瓶颈与同几何基线</a><a href="#s4"><span>04</span>结构预计算与并行</a><a href="#s5"><span>05</span>接触归约与神经模型</a><a href="#s6"><span>06</span>摆位配对与失败复测</a><a href="#s7"><span>07</span>真实时钟下的延迟</a><a href="#s8"><span>08</span>结论与复算</a></nav><details><summary>本文目录</summary><a href="#compare"><span>▶</span>对比视频</a><a href="#s1"><span>01</span>场景级优化方法</a><a href="#s2"><span>02</span>任务与测量协议</a><a href="#s3"><span>03</span>瓶颈与同几何基线</a><a href="#s4"><span>04</span>结构预计算与并行</a><a href="#s5"><span>05</span>接触归约与神经模型</a><a href="#s6"><span>06</span>摆位配对与失败复测</a><a href="#s7"><span>07</span>真实时钟下的延迟</a><a href="#s8"><span>08</span>结论与复算</a></details><article><h1 id="top">刚体求解器的场景级优化与单环境实时性</h1>
+<main><nav aria-label="文章目录"><b>本文目录</b><a href="#compare"><span>▶</span>对比视频</a><a href="#s1"><span>01</span>场景级优化方法</a><a href="#s2"><span>02</span>任务与测量协议</a><a href="#s3"><span>03</span>瓶颈与同几何基线</a><a href="#s4"><span>04</span>结构预计算与并行</a><a href="#s5"><span>05</span>接触归约与神经模型</a><a href="#s6"><span>06</span>摆位配对与失败复测</a><a href="#s7"><span>07</span>真实时钟下的延迟</a><a href="#skill"><span>08</span>用 Skill 选择配置</a><a href="#s9"><span>09</span>结论与复算</a></nav><details><summary>本文目录</summary><a href="#compare"><span>▶</span>对比视频</a><a href="#s1"><span>01</span>场景级优化方法</a><a href="#s2"><span>02</span>任务与测量协议</a><a href="#s3"><span>03</span>瓶颈与同几何基线</a><a href="#s4"><span>04</span>结构预计算与并行</a><a href="#s5"><span>05</span>接触归约与神经模型</a><a href="#s6"><span>06</span>摆位配对与失败复测</a><a href="#s7"><span>07</span>真实时钟下的延迟</a><a href="#skill"><span>08</span>用 Skill 选择配置</a><a href="#s9"><span>09</span>结论与复算</a></details><article><h1 id="top">刚体求解器的场景级优化与单环境实时性</h1>
 <p class="subtitle"><em>从接触几何、求解器预计算到神经动力学，基于 G1 双手叠碗与螺纹装配的对照实验</em></p>
 <p class="lead">为什么一段 24.6 秒的仿真能在 22.62 秒内算完，接上 200 Hz 控制时钟以后，却有超过三分之一的周期来不及交付？这两个数字都来自 G1 + Wuji 的水弹性叠碗，使用同一配置，分别测量连续运行和按时钟运行。两者的差距决定了应该优化哪一段计算。</p>
 <p class="abstract"><strong>摘要</strong>　本文先梳理刚体仿真中可利用的场景结构，再比较三项操作任务与三种接触表示。保留 0.5 ms 物理步长、每步刷新碰撞、保留碰撞管线输出的全部接触时，九组配置的完整循环提速为 <strong>1.57–4.84 倍</strong>。水弹性叠碗的实时倍数从 <strong>0.317× 提至 1.087×</strong>。在 16 个额外摆位中，附加自适应接触归约使最慢一秒达到 0.8× 的摆位从 7 个增至 16 个，同时增大了全部 16 个摆位的搬运轨迹偏差。学习选择热启动比直接回归加速度有效，替代自由动力学的 FlashNeRD 在本机单环境中未取得端到端加速。下文给出各项比较的对照、失效案例与复算方法。</p>
@@ -562,7 +564,47 @@ header .language{margin-left:auto;font-weight:600}
 <p>九组任务在 0.8× 下各做一次固定步长时钟试验，结束时最大落后 0.19 ms。在 1× 下，凸包叠碗结束时仍落后 2.028 s，水弹性 L2 仍落后 64.50 ms。全程平均、结束时是否追上、每一次是否按期，需要单独报告。</p>
 <p><strong>若允许调整物理步长</strong>，<code>--low-latency</code> 按场景每个控制周期执行 4–6 步，对应 1.25–0.833 ms。九组在两个目标速度下各测三轮，54/54 次通过任务。<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/paced.csv">逐轮数据</a>中，0.8× 下共 129,240 个周期，10 次超时，最大延迟 20.36 ms。1× 下同样数量的周期有 274 次超时，最大延迟 6.68 ms。较宽预算也出现了单次长延迟，不能据此推断稳定的最坏情况上界。</p>
 <p>代价同样可测。1× 水弹性叠碗的搬运 RMS 差从固定组合单次的 0.051 mm 增至低延迟三轮中位数 0.865 mm，后者全程单碗位置偏差峰值最高 17.96 mm。小的搬运平均误差并不约束放碗后的峰值。上述结果支持软实时交互，尚不能保证硬实时或力控精度。</p>
-<h2 id="s8">8　结论与复算</h2>
+<section id="skill" aria-labelledby="s8">
+<h2 id="s8">8　用 Codex Skill 选择仿真配置</h2>
+<p>如果要求每一秒都跑到 0.8×，又要求位置 RMS 不超过 0.4 mm，该选哪种方案？我们把前文的对照方法封装成 <code>rigid-scene-optimize</code>。Codex Skill 负责把任务描述转成验收条件，随包的 Python 模块按这些条件逐轮检查数据，列出每个候选通过或被排除的原因。</p>
+<p class="skill-links"><a href="../../downloads/rigid-scene-optimize.zip" download>下载 Skill ZIP ↓</a><a href="https://github.com/SamdianJ/hybrid-solver/tree/main/skills/rigid-scene-optimize">GitHub 源码 ↗</a><a href="https://github.com/SamdianJ/hybrid-solver/blob/main/skills/rigid-scene-optimize/references/g1.md">运行指南 ↗</a></p>
+<p>将解压得到的 <code>rigid-scene-optimize</code> 目录放到 <code>~/.codex/skills/</code> 下。在 Codex 中可以这样提出第 6 节的选型问题。</p>
+<p class="abstract"><strong>$rigid-scene-optimize</strong> 用已有记录筛选 G1 + Wuji 水弹性叠碗配置。固定 0.5 ms 步长，每步刷新碰撞，允许自适应接触归约。要求新摆位和敏感摆位全部通过，每个连续一秒窗口的 RTF 至少为 0.8，搬运中的碗相对参考轨迹的位置 RMS 不超过 0.4 mm。</p>
+<h3>8.1　同样是 0.4 mm，量的是哪段轨迹？</h3>
+<p>我们用 <code>--scope stress</code> 同时检查图 2 的 16 个新摆位和表 6 的 24 轮敏感摆位复测。每轮都要完成任务并达到速度和误差要求，缺少记录的方案也会被排除。这里用两组数据检查同一组条件，不把它们合并估计成功概率。</p>
+<p>下面展示同一批历史数据的两次筛选。切换误差范围，观察结论和命令如何变化。在解压后的 Skill 目录中用 Python 3.10 或更高版本即可复算，无需 GPU。</p>
+<div class="skill-demo">
+  <div class="skill-choices" role="group" aria-label="位置 RMS 的统计范围" hidden>
+    <b>位置 RMS ≤ 0.4 mm</b>
+    <label><input type="radio" name="scope" value="carry" checked>搬运中的单碗</label>
+    <label><input type="radio" name="scope" value="full">全程五个碗</label>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <div class="skill-case" id="carry">
+      <strong>搬运阶段只有 adaptive-pipe 通过</strong>
+      <p>它在区域缓存和动力学流水线上增加自适应接触归约。40 轮全部完成，最慢一秒为 <b>0.830×</b>，搬运 RMS 最大为 <b>0.376 mm</b>。只用缓存的方案也完成了 40 轮，但最慢一秒降到 0.750×。</p>
+    </div>
+    <div class="skill-case" id="full">
+      <strong>按全程五碗验收，没有配置通过</strong>
+      <p>把等待、放碗和松手后的运动也计入，<code>adaptive-pipe</code> 的全程位置 RMS 在 40 轮间为 <b>0.486–2.259 mm</b>。即使偏差最小的一轮也超过 0.4 mm。工具保留拒绝原因，不生成推荐配置。</p>
+    </div>
+  </div>
+  <div class="skill-command"><span>离线复算 · Python 3.10+</span><button type="button" data-done="已复制" data-manual="已选中，请复制" aria-live="polite" hidden>复制命令</button></div>
+  <pre><code>python scripts/rigid-opt.py \
+  recommend bowls --mode hydro \
+  --scope stress --metric window \
+  --target-rtf 0.8 \
+  --allow-contact-reduction \
+  --max-carry-rms-mm 0.4 \
+  --out decision-carry</code></pre>
+</div>
+<p class="caption">数据来自 RTX 5070 Ti Laptop 上的<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/measurements.csv">逐轮测量</a>。在 200 Hz 下，每个窗口包含 200 个控制周期，每次前移一个周期。这里的 0.830× 只描述连续一秒的速度，逐周期按期率须按<a href="#s7">第 7 节</a>另测。</p>
+<h3>8.2　从历史记录到本机验证</h3>
+<p><code>profile</code> 查看各阶段的耗时占比，<code>recommend</code> 从存档中筛选配置。三项任务与三种接触模型共有 49 个候选配置。通过所有硬性条件后，工具优先保留原步长，再优先保留原生接触。若仍有多个候选，就比较所选速度指标在各自最差一轮的表现。</p>
+<p>上例用 <code>--out</code> 指定新目录，保存 <code>report.html</code> 和 <code>report.json</code>。有合格方案时，工具还把配置名和运行参数写入 <code>preset.json</code>。</p>
+<p>在<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/PROTOCOL.md">匹配的 CUDA 环境</a>中，用 <code>profile --live</code> 重新定位瓶颈，再用 <code>search</code> 在相同几何与初态下配对测量基线和候选。若要约束按期率，添加 <code>--min-on-time-pct</code> 让工具另跑实际时钟试验。接入新机器人时，通过<a href="https://github.com/SamdianJ/hybrid-solver/blob/main/skills/rigid-scene-optimize/references/adapter.md">场景适配器</a>提供重置、计时和任务判据。接触力或装配公差需要各自的测量，位置 RMS 无法替代。</p>
+</section>
+<h2 id="s9">9　结论与复算</h2>
 <p>这组实验给出一个有顺序的选择方法。先用几何对照排除不可能完成的装配路径，再找出真正限制墙钟时间的阶段。在固定步长下，优先复用关节树和雅可比结构，缓存可保守排除的几何区域，并让相互独立的计算重叠。遇到多接触阶段持续降速，再用同状态的力与力矩、不同摆位的完整轨迹共同决定是否接受归约。学习方法的评价指标应包含求解器校正成本、网络覆盖率和并行汇合时间。</p>
 <p>就本机实验而言，<strong>保留 0.5 ms 适合做算法与接触对照，自适应归约改善了叠碗的持续降速，增加步长的组合显著提高了逐周期按期率</strong>。下一步可以围绕第 12 秒放碗和第 15 秒抓取，在相同输入状态下分别测量接触力、局部滑移和周期延迟，检验在冲击前后短暂恢复细步长能否兼顾受力精度与按期率。</p>
 <h3>复算本文数字与图表</h3>

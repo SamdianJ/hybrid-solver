@@ -12,6 +12,8 @@
   <link rel="icon" href="../../../mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../article.css">
   <link rel="stylesheet" href="../../../blog/replays/player.css?v=2">
+  <link rel="stylesheet" href="../../../blog/methods/skill.css">
+  <script src="../../../blog/methods/skill.js" defer></script>
   <script src="../../../blog/replays/runs.js" defer></script>
   <script src="../../../blog/replays/labels.js" defer></script>
   <script src="../../../blog/replays/player.js?v=2" defer></script>
@@ -35,7 +37,8 @@
 <a href="#s5"><span>05</span>Reduction and learning</a>
 <a href="#s6"><span>06</span>Paired layouts</a>
 <a href="#s7"><span>07</span>Control deadlines</a>
-<a href="#s8"><span>08</span>Conclusions and data</a>
+<a href="#skill"><span>08</span>Codex Skill</a>
+<a href="#s9"><span>09</span>Conclusions and data</a>
 <a href="../index.html"><span>↗</span>Engineering article</a>
 </nav>
 <details>
@@ -48,7 +51,8 @@
 <a href="#s5"><span>05</span>Reduction and learning</a>
 <a href="#s6"><span>06</span>Paired layouts</a>
 <a href="#s7"><span>07</span>Control deadlines</a>
-<a href="#s8"><span>08</span>Conclusions and data</a>
+<a href="#skill"><span>08</span>Codex Skill</a>
+<a href="#s9"><span>09</span>Conclusions and data</a>
 <a href="../index.html"><span>↗</span>Engineering article</a>
 </details>
 <article><h1 id="top">Scene-level optimization for real-time rigid-body simulation</h1>
@@ -555,7 +559,47 @@
 <p>One fixed-step paced run per configuration at 0.8× left a maximum final lag of 0.19 ms across the nine cases. At 1×, convex stacking still lagged by 2.028 s at completion and hydroelastic L2 by 64.50 ms. Average speed, lag at completion and the timeliness of individual updates need separate reporting.</p>
 <p><strong>When the step size can change</strong>, <code>--low-latency</code> uses 4–6 steps per control cycle depending on the scene, corresponding to 1.25–0.833 ms per step. We repeated each of the nine configurations three times at each of two target rates. All 54/54 passed. In the <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/paced.csv">trial records</a>, 0.8× had 10 misses over 129,240 cycles and a maximum lag of 20.36 ms. At 1× the same number of cycles produced 274 misses and a maximum lag of 6.68 ms. An isolated long delay occurred even with the larger budget. These observations provide no stable worst-case bound.</p>
 <p>The accuracy cost is measurable. At 1×, carry RMS for hydroelastic stacking increased from 0.051 mm in the single fixed-step trial to a median of 0.865 mm across the three low-latency runs. The largest full-run position difference for an individual bowl reached 17.96 mm in the latter group. Small average transport errors do not bound peaks after placement. These results support soft real-time interaction. Hard real-time behavior and force-control accuracy remain unproven.</p>
-<h2 id="s8">8. Conclusions and reproduction</h2>
+<section id="skill" aria-labelledby="s8">
+<h2 id="s8">8. Choosing a configuration with a Codex Skill</h2>
+<p>Which configuration sustains 0.8× in every one-second window while keeping RMS position error within 0.4 mm? We packaged the comparison procedure as <code>rigid-scene-optimize</code>. The Codex Skill translates a request into acceptance criteria. Its Python module checks each run against those criteria and explains why each candidate passed or failed.</p>
+<p class="skill-links"><a href="../../../downloads/rigid-scene-optimize.zip" download>Download Skill ZIP ↓</a><a href="https://github.com/SamdianJ/hybrid-solver/tree/main/skills/rigid-scene-optimize">Source on GitHub ↗</a><a href="https://github.com/SamdianJ/hybrid-solver/blob/main/skills/rigid-scene-optimize/references/g1.md">Run guide (中文) ↗</a></p>
+<p>Extract the archive and place the <code>rigid-scene-optimize</code> folder under <code>~/.codex/skills/</code>. To revisit the experiment in Section 6, try this prompt in Codex.</p>
+<p class="abstract"><strong>$rigid-scene-optimize</strong> Use the archived G1 + Wuji hydroelastic bowl runs. Keep the 0.5 ms step, refresh collisions at every step and allow adaptive contact reduction. Require every new layout and every sensitive-layout repeat to pass. RTF must reach 0.8 in every sliding one-second window. Limit the carried bowl’s RMS position error relative to the reference trajectory to 0.4 mm.</p>
+<h3>8.1 Which part of the trajectory must stay within 0.4 mm?</h3>
+<p>The <code>--scope stress</code> option checks the 16 new layouts in Figure 2 and the 24 sensitive-layout repeats in Table 6. Each run must complete the task and meet the speed and error limits. Missing evidence disqualifies a candidate. We apply the same criteria to both groups and keep them separate for any estimate of success probability.</p>
+<p>Switch the error metric to see how the decision and command change on the same archived runs. Run the command inside the extracted Skill folder with Python 3.10 or later. The lookup needs no GPU.</p>
+<div class="skill-demo">
+  <div class="skill-choices" role="group" aria-label="Samples used for RMS position error" hidden>
+    <b>Position RMS ≤ 0.4 mm</b>
+    <label><input type="radio" name="scope" value="carry" checked>Carried bowl</label>
+    <label><input type="radio" name="scope" value="full">All five bowls, full run</label>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <div class="skill-case" id="carry">
+      <strong>Only adaptive-pipe passes the carry criterion</strong>
+      <p>It adds adaptive contact reduction to region caching and pipelined dynamics. It completed all 40 runs. The slowest one-second window reached <b>0.830×</b> and the largest carry RMS was <b>0.376 mm</b>. The cache-only candidate also completed 40 runs, but its slowest window fell to 0.750×.</p>
+    </div>
+    <div class="skill-case" id="full">
+      <strong>No configuration passes the full-run criterion</strong>
+      <p>Including waiting, placement and motion after release puts the full-run RMS of <code>adaptive-pipe</code> between <b>0.486 and 2.259 mm</b> across the 40 runs. Even the smallest value exceeds 0.4 mm. The tool records the reasons and exports no preset.</p>
+    </div>
+  </div>
+  <div class="skill-command"><span>Offline · Python 3.10+</span><button type="button" data-done="Copied" data-manual="Selected, copy now" aria-live="polite" hidden>Copy command</button></div>
+  <pre><code>python scripts/rigid-opt.py \
+  recommend bowls --mode hydro \
+  --scope stress --metric window \
+  --target-rtf 0.8 \
+  --allow-contact-reduction \
+  --max-carry-rms-mm 0.4 \
+  --out decision-carry</code></pre>
+</div>
+<p class="caption">These <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/measurements.csv">per-run measurements</a> come from an RTX 5070 Ti Laptop GPU. At 200 Hz each window covers 200 control cycles and advances by one cycle. The 0.830× result measures sustained speed. Individual deadlines require the paced test in <a href="#s7">Section 7</a>.</p>
+<h3>8.2 From archived results to a local benchmark</h3>
+<p><code>profile</code> shows how much time each stage took. <code>recommend</code> filters 49 candidate configurations across three tasks and three contact models. Among those that meet every requirement, it favors the original step size first, then the native contact set. It breaks ties using the worst run of each candidate on the chosen speed metric.</p>
+<p>The example uses <code>--out</code> to save <code>report.html</code> and <code>report.json</code> in a fresh directory. When a candidate qualifies, <code>preset.json</code> also records its name and arguments.</p>
+<p>With the repository and a <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/mesh_tasks/realtime/PROTOCOL.md">matching CUDA environment</a>, use <code>profile --live</code> to locate bottlenecks and <code>search</code> to compare each candidate against a baseline with the same geometry and initial state. Set <code>--min-on-time-pct</code> to require a separate paced test. For a new robot, supply the reset, timing and task checks through a <a href="https://github.com/SamdianJ/hybrid-solver/blob/main/skills/rigid-scene-optimize/references/adapter.md">scene adapter</a>. Contact forces and assembly tolerances need their own measurements.</p>
+</section>
+<h2 id="s9">9. Conclusions and reproduction</h2>
 <p>The experiments suggest an order of operations. First use geometry checks to rule out impossible assembly paths. Then locate the stages that limit wall time. At a fixed step size, reuse the joint tree and Jacobian structure, cache geometry with conservative exclusion bounds and overlap independent work. If heavy contact still causes sustained slowdowns, evaluate reduction with both matched-state forces and torques and complete trajectories across layouts. For learned methods, measure solver correction cost, the fraction of predictions actually used and the time to join parallel streams.</p>
 <p>On this machine, <strong>0.5 ms remains a useful setting for comparing algorithms and contact models. Adaptive reduction improved the slowest intervals of stacking. Configurations with larger steps substantially increased the fraction of on-time updates.</strong> A next experiment could measure contact force, local slip and cycle latency from identical input states around the placement at 12 s and grasp at 15 s. Briefly restoring smaller steps around impact may help preserve force accuracy while meeting deadlines.</p>
 <h3>Recompute the numbers and figures</h3>

@@ -32,6 +32,22 @@ On an RTX 5070 Ti Laptop GPU we repeated each of nine optimized configurations t
 | [Sharpa · Pick and thread](mesh_tasks/L2.md) | `l2.py` | [l2](mesh_tasks/results/baseline/l2/checks.json) |
 | [Wuji · Stack five bowls on a rectangular table](mesh_tasks/G1_BOWLS.md) | `run_bowls.py` | [table_bowls](mesh_tasks/results/baseline/table_bowls/checks.json) |
 
+## Rigid Scene Optimizer
+
+[Download the Skill ZIP](https://samdianj.github.io/hybrid-solver/downloads/rigid-scene-optimize.zip) · [Compare the two error metrics](https://samdianj.github.io/hybrid-solver/en/blog/methods/#skill)
+
+The [Codex Skill and Python module](skills/rigid-scene-optimize/SKILL.md) cover profiling, constrained selection and task checks. Query all nine archived cases with Python 3.10 or later, without a GPU.
+
+```bash
+python skills/rigid-scene-optimize/scripts/rigid-opt.py profile bowls --mode hydro
+python skills/rigid-scene-optimize/scripts/rigid-opt.py recommend bowls --scope stress \
+  --metric window --target-rtf 0.8 --allow-contact-reduction --max-carry-rms-mm 0.4 --out decision
+```
+
+Copy the entire Skill directory into `~/.codex/skills/` to use `$rigid-scene-optimize`. Run `python -m pip install ./skills/rigid-scene-optimize` to install the standalone `rigid-opt` CLI and Python API. [Live GPU benchmarks](skills/rigid-scene-optimize/references/g1.md) require the simulation environment below. Other tasks can use a [scene adapter](skills/rigid-scene-optimize/references/adapter.md).
+
+After changing the experiment tables or Skill, run `python tools/build_rigid_skill.py` to refresh the snapshot and website ZIP. Add `--dist dist/rigid-optimizer` to build a wheel using build, setuptools and wheel. Run `python -m unittest discover -s tests` to verify the package.
+
 ## Reproduction
 
 Keep `mesh_tasks` and `mjwarp_tasks` side by side. The simulation environment used CUDA, Python 3.12, Newton 1.6.0.dev0 (`d37f4d3d341ccce1e06a1dff21e9a054759b4855`), Warp 1.17.0, MuJoCo and mujoco-warp 3.12.0, NumPy 2.5.0, SciPy 1.17.1 and trimesh 4.12.2. The task guides and detailed lab notes are in Chinese. They include environment details, controls and rendering commands.

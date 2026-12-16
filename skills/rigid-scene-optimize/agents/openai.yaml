@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rigid Scene Optimizer"
+  short_description: "剖析 Newton 与 MJWarp 刚体场景，在精度和实时约束下筛选并实测优化方案"
+  default_prompt: "请用 $rigid-scene-optimize 分析当前刚体场景，保持步长，筛选并验证达到 0.8× RTF 的优化方案。"

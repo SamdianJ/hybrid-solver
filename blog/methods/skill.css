@@ -1,0 +1,63 @@
+/* A worked example shared by the two editions of the methods article. */
+.skill-links, .skill-choices, .skill-command {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  font-size: .9em;
+}
+.skill-links a:first-child {
+  background: var(--teal);
+  color: white;
+  text-decoration: none;
+  padding: 7px 16px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.skill-links a:first-child:hover { background: #00534e }
+.skill-demo {
+  margin: 1.4em 0 .7em;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.skill-demo [hidden] { display: none }
+.skill-choices {
+  background: #f2f8f7;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.skill-choices label { cursor: pointer; display: flex; align-items: center; gap: 7px }
+.skill-choices input { accent-color: var(--teal); width: 16px; height: 16px; margin: 0 }
+.skill-case { padding: 18px 20px; font-size: .96em }
+.skill-case strong { color: var(--teal); font-size: 1.1em }
+.skill-case:last-child strong { color: #9b441b }
+.skill-case p { margin: 6px 0 0 }
+.skill-command {
+  justify-content: space-between;
+  background: #142d43;
+  color: #c4e7e4;
+  padding: 12px 20px 0;
+  gap: 4px;
+}
+.skill-command button {
+  font: inherit;
+  background: transparent;
+  color: white;
+  border: 1px solid #638197;
+  border-radius: 4px;
+  padding: 3px 12px;
+  cursor: pointer;
+}
+.skill-command button:hover { background: #284961 }
+.skill-demo pre { margin: 0; padding: 12px 20px 17px; white-space: pre-wrap; overflow-wrap: anywhere }
+@media (max-width: 600px) {
+  .skill-case, .skill-choices, .skill-command, .skill-demo pre { padding-inline: 13px }
+  .skill-choices { gap: 10px 18px }
+  .skill-choices b { flex-basis: 100% }
+  .skill-demo pre { font-size: .88em }
+}
+@media print {
+  .skill-links, .skill-choices, .skill-command { display: none }
+  .skill-demo .skill-case[hidden] { display: block }
+}
